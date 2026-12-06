@@ -1,0 +1,1 @@
+window.drShopIT=IT;(function(){var T=window.DR_CFG&&window.DR_CFG.tienda||{};IT.forEach(function(i){var c=T[i[0]];if(c){if(c.precio!=null)i[3]=+c.precio;if(c.mundo!=null)i[5]=+c.mundo;if(c.nombre)i[2]=c.nombre;if(c.texto)i[6]=c.texto}})})();

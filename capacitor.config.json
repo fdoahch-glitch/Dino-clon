@@ -1,0 +1,9 @@
+{
+  "appId": "cl.atrapacuentos.dinorun",
+  "appName": "Dino Run",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  }
+}

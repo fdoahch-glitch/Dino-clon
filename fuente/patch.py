@@ -1,0 +1,157 @@
+import base64,sys,re
+src='/tmp/dr/src/Elgrandinorun_pista_HD.html'
+s=open(src,encoding='utf-8').read()
+def rep(old,new,count=1):
+    global s
+    n=s.count(old)
+    assert n==count,(old[:60],n)
+    s=s.replace(old,new)
+alan=open('/tmp/dr/build/alan_inmodule.js').read()
+# 1 CHI_H + getters
+rep('const CHI_H={atacamatitan:1.75,','window.drGet=()=>({T,sc,pools,state,paused,speed,spI,clock,WIN});\nconst CHI_H={alan:2.98,atacamatitan:1.75,')
+rep('arr.push({nm,m,g,mf})','m.userData.drNm=nm;m.userData.drW=w;if(mf){mf.userData.drNm=nm;mf.userData.drW=w;mf.userData.drFar=1}arr.push({nm,m,g,mf})')
+# 2 atacama damping of tail/neck sway
+rep('R.mix.update(dt)}};','R.mix.update(dt);if(k==="atacamatitan"){if(!R.damp){R.damp=[];R.m.traverse(o=>{if(o.isBone&&/Neck|Head|Spine0|Waist|Facial/.test(o.name))R.damp.push([o,o.quaternion.clone()])})}for(const d of R.damp)d[0].quaternion.slerp(d[1],.7)}}};')
+# 3 atacama size
+rep('const f=[1,1.4,1.5,1.44,1,1,1][i]','const f=[1,1.0,1.5,1.44,1,1,1][i]')
+# 4 alan builder
+rep('\n return D}\nfunction gonGLB(){','\n return D}\n'+alan+'\nfunction gonGLB(){')
+# 5 SP[0] = Alan
+rep('const SP=[{n:"Cl\\xE1sico",f:"Dino cl\\xE1sico",b:()=>buildDino(),pk:{}}','const SP=[{n:"Alan",f:"Alan, el explorador",b:()=>alanDino(()=>buildDino()),pk:{}}')
+# 6 meteor hook
+rep('if(o)o.alt=30}','if(o){o.alt=30;try{window.drOnMeteor&&window.drOnMeteor(o)}catch(e){}}}',2)
+# 7 fossil collect hook
+rep('const _co=collect;collect=function(o){const k=o.k||"egg",p=pet(),m=x2>0?2:1;_co(o);','const _co=collect;collect=function(o){const k=o.k||"egg",p=pet(),m=x2>0?2:1;_co(o);if(k==="fossil"&&window.drOnFossil)try{window.drOnFossil(o)}catch(e){console.warn(e)}')
+# 8 start hook
+rep('start=function(){_st();ended=false;runGold=runFos=runCh=0}','start=function(){_st();ended=false;runGold=runFos=runCh=0;try{window.drOnStart&&window.drOnStart()}catch(e){}}')
+# 9 end hook
+rep('function endRun(){if(ended)return;ended=true;const s=score(),tm=[];','function endRun(){if(ended)return;ended=true;const s=score(),tm=[];try{window.drOnEnd&&window.drOnEnd(s)}catch(e){console.warn(e)}')
+# 10 bitacora: fossil discovered when found on the track
+rep('ok2=isB?ok(dd):n>=req,lbl=isB?needTxt(dd):"🦴 "+req','ok2=isB?ok(dd):(window.drFosHas?window.drFosHas(+q.dataset.qf):n>=req),lbl=isB?needTxt(dd):"Búscalo"')
+# 11 shop palette (home colors: sky, leaves, wood, gold, cream)
+shopcss=(':root{--amber:#7cc242;--sand:#fff6dc;--sandb:#8fc35a}'
+ 'body{background:linear-gradient(#5ec0f2,#a8e0f7 20%,#7cc64f 52%,#2f7a2a)!important}'
+ 'header{background:linear-gradient(#3f8a2a,#245f1a)!important;border-bottom-color:#173d10!important}'
+ '.tab{background:linear-gradient(#fffbf0,#f4eed6)!important;border-color:#8fc35a!important;box-shadow:0 0 0 3px #2f6a1e,0 8px 14px #0004,inset 0 0 18px #c8e0a855!important}'
+ 'nav button,#x{background:linear-gradient(#8a5a2e,#5f3b1b)!important}'
+ '.pill{background:#173d10!important;border-color:#ffd84b!important}'
+ '#info{background:linear-gradient(#4f9a2a,#2f6a1e)!important}'
+ '.img{box-shadow:0 3px 8px #0003!important}.it.sel .img{outline-color:#5ec0f2!important;box-shadow:0 0 12px 3px #5ec0f2aa!important}')
+rep('<\\/style><\\/head>',shopcss+'<\\/style><\\/head>')
+# 12 typos in piece names (code text only)
+for a,b in [('Exquirla','Esquirla'),('P\\u00fallida','Pulida'),('Púllida','Pulida'),('Crisal ','Cristal ')]:
+    s=s.replace(a,b)
+# 13b (quitado: era solo para PC)
+rep('if(spI===0||spI===6||!SP[spI]||!SP[spI].b)spI=1;','if(spI===6||!SP[spI]||!SP[spI].b)spI=0;')
+# 14 visibilidad robusta (al inicio del <head>) + selector directo de dino
+rep('<head><meta charset="utf-8">','<head><meta charset="utf-8">\n<script id="drVisFix">'+open('/tmp/dr/build/prelude.js').read()+'</script>')
+rep('function setSp(i,quiet){','window.drSetSp=i=>setSp(i);function setSp(i,quiet){')
+# 15 configuración global + economía balanceada + ajustes
+import json as _json
+EDITOR='--editor' in sys.argv
+if EDITOR: sys.argv.remove('--editor')
+_pack=''
+if len(sys.argv)>2:
+    _j=_json.load(open(sys.argv[2],encoding='utf-8'))
+    _pack='window.DR_CFG_PACK='+_json.dumps(_j.get('cambiosUsuario') or {})+';window.DR_LS_PACK='+_json.dumps({'id':_j.get('fecha','pack'),'claves':_j.get('claves') or {}})+';'+'window.DR_ASSETS_PACK='+_json.dumps(_j.get('assets') or {})+';'
+rep('<script id="drVisFix">','<script id="drCfgJS">'+_pack+open('/tmp/dr/build/cfg.js').read()+'</script>\n<script id="drVisFix">')
+for _ in range(5): pass
+rep('PK.jump=12.5;PK.lives=3','',5)
+rep('SV.eggs=Math.max(SV.eggs,999)','SV.eggs=Math.max(SV.eggs,9999);SV.gold=Math.max(SV.gold|0,500)')
+rep('if(Math.random()<.12)put(["magnet"','if(Math.random()<window.DR_CFG.economia.powerUp*(window.drUpgMul?window.drUpgMul("suerte"):1))put(["magnet"')
+rep('if(Math.random()<.1)put2("gegg"','if(Math.random()<window.DR_CFG.economia.huevoDorado)put2("gegg"')
+rep('else if(r<.58&&lives<3)put("relic"','else if(r<.55+window.DR_CFG.economia.reliquia&&lives<3)put("relic"')
+rep('lives=Math.min(5,lives+1);beep(700','lives=Math.min(window.DR_CFG.economia.vidasMax,lives+1);beep(700')
+rep('const score=()=>Math.floor(dist)+eggsN*10+bonus','const score=()=>Math.floor((Math.floor(dist)+eggsN*10+bonus)*(window.drDifMul?window.drDifMul("mulPuntaje"):1))')
+rep('if(SV.coins<pr2)toast("Te faltan monedas");else{SV.coins-=pr2;','if(c==="k"){if(window.drSkinBuy&&window.drSkinBuy(i))toast("\\xA1Comprado!")}else if(SV.coins<pr2)toast("Te faltan monedas");else{SV.coins-=pr2;')
+rep('if(p==="m5")eggsN=Math.round(eggsN*1.1)','if(p==="m5"){}')
+rep('if(p==="m13")eggsN=Math.round(eggsN*1.2)','if(p==="m13"){}')
+rep('if(p==="m15")eggsN=Math.round(eggsN*1.1)','if(p==="m15"){}')
+rep('const DR_REVIVE_COST=100','let DR_REVIVE_COST=100')
+rep('SV.coins=wallet-DR_REVIVE_COST;','SV.coins=wallet-DR_REVIVE_COST;window.drReviveUsed&&window.drReviveUsed();')
+rep('drRunTok++;if(window.drResetFx)window.drResetFx();','drRunTok++;window.drReviveReset&&window.drReviveReset();window.drStartPerks&&window.drStartPerks();if(window.drResetFx)window.drResetFx();')
+rep('- Avisos de fósiles nuevos de la bitácora al terminar una carrera. */\n(()=>{','- Avisos de fósiles nuevos de la bitácora al terminar una carrera. */\n'+open('/tmp/dr/build/eco_inmodule.js').read()+open('/tmp/dr/build/mejoras_inmodule.js').read()+'\n(()=>{')
+rep('let drCfg=(()=>{try{localStorage.removeItem(drEdKey);localStorage.removeItem(drEdPK)}catch(_){}return{g:{},w:{}}})();','let drCfg=(()=>{try{const v=JSON.parse(localStorage.getItem(drEdKey)||"null");if(v&&v.w&&v.g)return v}catch(_){}return{g:{},w:{}}})();window.drWorldEdCfg=()=>drCfg;')
+_shopcode=_json.dumps(open('/tmp/dr/build/shop_iframe.js',encoding='utf-8').read())[1:-1].replace('</','<\\/')
+rep('\\naddEventListener(\\"resize\\",layout);','\\n'+_shopcode+'\\naddEventListener(\\"resize\\",layout);')
+rep('"Pieza de colección"]];\nvar PETMAP=','"Pieza de colección"]];\n'+open('/tmp/dr/build/shop_outer.js').read()+'var PETMAP=')
+# 13 GLBs + fixes script at the end
+def glb(id,path):
+    return '\n<script type="application/octet-stream" id="'+id+'">'+base64.b64encode(open(path,'rb').read()).decode()+'</script>'
+s+=glb('drChi_alan','/tmp/dr/glb/f_alan_principal.glb')
+s+=glb('drChi_ptero','/tmp/dr/glb/f_ptero.glb')
+# 17 mejoras del informe: ranking por dificultad, jefe por mundo, errores de escritura
+rep('SV.rank.push({s,w:WIN,d:SP[spI].n});SV.rank.sort((a,b)=>b.s-a.s);SV.rank=SV.rank.slice(0,10);','SV.rank.push({s,w:WIN,d:SP[spI].n,df:window.drDifNow(),t:Date.now()});SV.rank=window.drRankTrim(SV.rank);')
+rep('return(SV.rank||[]).map(r=>({n:me,s:r.s,w:r.w,d:r.d}))','const F=window.drRkDif||window.drDifNow();return(SV.rank||[]).filter(r=>F==="todas"||(r.df||"easy")===F).map(r=>({n:me,s:r.s,w:r.w,d:r.d,df:r.df||"easy"}))')
+rep('nm=\'<div class="rkNm">\'+drRkEsc(r.n)+"</div>"','nm=\'<div class="rkNm">\'+drRkEsc(r.n)+(r.df?"<small>"+({easy:"Fácil",medium:"Medio",hard:"Difícil",extreme:"Extremo"}[r.df]||r.df)+(window.drTituloNow&&window.drTituloNow()?" · "+drRkEsc(window.drTituloNow()):"")+"</small>":"")+"</div>"')
+rep(':"Actualizado "+hh(d.getHours())+":"+hh(d.getMinutes())+":"+hh(d.getSeconds());',':"Actualizado "+hh(d.getHours())+":"+hh(d.getMinutes())+":"+hh(d.getSeconds());if(tab==="solo"&&window.drRkChips)window.drRkChips(body);')
+rep('function drRkDraw(){','window.drRkDraw=()=>drRkDraw();function drRkDraw(){')
+rep('const l=(SV.rank||[]).map(r=>({s:r.s,w:r.w,d:r.d}))','const l=(SV.rank||[]).filter(r=>(r.df||"easy")===window.drDifNow()).map(r=>({s:r.s,w:r.w,d:r.d}))')
+rep('pT+=dt;if(chSt===0){chT-=dt;','pT+=dt;window.drFrameTick&&window.drFrameTick(dt);if(chSt===0){chT-=dt;')
+rep('coinsN+=25;runCh++;toast("El depredador se pierde. +25 monedas")','coinsN+=25;runCh++;(window.drBossEsc&&window.drBossEsc())||toast("El depredador se pierde. +25 monedas")')
+s=s.replace('Exquirla','Esquirla').replace('Crisal de Poder','Cristal de Poder').replace('Púllida','Pulida').replace('P\\u00fallida','Pulida').replace('P\\xFAllida','Pulida')
+# 18 pantallas pintadas: que se sincronicen aunque el visor diga que la página está oculta (visor de Claude en Android)
+_n=s.count('setInterval(()=>{if(document.hidden)return;')+s.count('setInterval(function(){if(document.hidden)return;')+s.count('setInterval(()=>{if(!document.hidden)sync()},250)')
+s=s.replace('setInterval(()=>{if(document.hidden)return;','setInterval(()=>{').replace('setInterval(function(){if(document.hidden)return;','setInterval(function(){').replace('setInterval(()=>{if(!document.hidden)sync()},250)','setInterval(()=>{sync()},250)')
+print('intervalos sin document.hidden:',_n)
+# 19 tienda: se quitan las mascotas Oviraptor, Carnotaurio y Plesiosaurio (pedido del usuario: modelos de baja calidad)
+_n19=0
+for _id in ('m13','m14','m15'):
+    _pat=re.compile(r'\\n\[\\"'+_id+r'\\",\\"pet\\",[^\]]*\],')
+    _n19+=len(_pat.findall(s)); s=_pat.sub('',s)
+assert _n19>=3,_n19
+print('mascotas quitadas:',_n19)
+# 20 voladores: solo queda el pterodáctilo GLB nuevo (fixes.js). Se apaga el pterodáctilo antiguo del mundo 1 (modelo viejo y figura simple con alas).
+rep('if(WIN===0&&(dist>40||drT.force)&&ptA<=0){ptT-=dt;','if(false&&WIN===0&&(dist>40||drT.force)&&ptA<=0){ptT-=dt;')
+# 21 sin pájaros en el cielo (7 figuras oscuras del mundo 1) y sin dinos caminando a los costados de la pista
+rep('const jungleSky=WIN===0&&play&&!paused;','const jungleSky=false;')
+rep('w.g.position.set(w.x,0,w.z)}','w.g.position.set(w.x,0,w.z);w.g.visible=false}')
+# 23 meteoritos: aparecen más bajo para que se vea el pterodáctilo que los lanza
+s=s.replace('if(o){o.alt=30;try{window.drOnMeteor','if(o){o.alt=17;try{window.drOnMeteor')
+# 22 el dino que viene de frente a atacar es el mismo T-Rex que persigue
+rep('else if(o.k==="raptor"){o.z-=14*dt;o.m.position.z=o.z;const u=o.m.userData,s=Math.sin(clock*14);u.legs[0].rotation.x=s;u.legs[1].rotation.x=-s;',
+ 'else if(o.k==="raptor"){o.z-=14*dt;o.m.position.z=o.z;const u=o.m.userData,s=Math.sin(clock*14);u.legs[0].rotation.x=s;u.legs[1].rotation.x=-s;if(u.rx===undefined){u.rx=null;try{u.rx=rexGLB()}catch(e){try{u.rx=rex()}catch(_){}}if(u.rx){u.rx.g.rotation.y=Math.PI;u.rx.g.scale.setScalar(1.15);o.m.add(u.rx.g);o.m.children[0].visible=false}}if(u.rx){u.rx.g.visible=true;try{u.rx.anim(clock*11,.55+.45*Math.sin(clock*4))}catch(e){}}')
+# 24 (quitado: la portada vuelve a la imagen original)
+# 25 inicio de carrera: en vez de "Inspirado en el libro…" muestra datos "¿Sabías que…?" de dinosaurios chilenos (fixes.js DR_DATOS)
+rep("desc.className='drLoadDescription';desc.textContent='Inspirado en el libro Huellas: Dinosaurios chilenos de Marité Villablanca';","desc.className='drLoadDescription';desc.textContent=(window.drDato?window.drDato():'');")
+# 26 escena del T-Rex: aparece DELANTE del jugador mirando a la cámara, abre la boca, el jugador se achica y se lo traga. También al perder la última vida.
+rep("""  const S=(rexM.g.scale&&rexM.g.scale.x)||1,tx=d0.x,tz=d0.z-2.1*S;""","""  const S=(rexM.g.scale&&rexM.g.scale.x)||1,tx=d0.x,tz=d0.z-2.1*S,mz=tz+1.3*S,my=1.4*S;""")
+rep("""  g.rotation.set(0,0,0);
+  if(t<.38){ /* se lanza hacia adelante con la cabeza en alto */
+   const a=ez(t/.38);g.position.set(p0.x+(tx-p0.x)*a,0,p0.z+(tz-p0.z)*a);open=1.1}""","""  g.rotation.set(0,Math.PI,0);
+  if(t<.5){ /* llega corriendo de frente con la boca muy abierta */
+   const a=ez(t/.5),fz=p0.z;g.position.set(p0.x+(tx-p0.x)*a,0,fz+(tz-fz)*a);open=1.5;if(!C.roar0){C.roar0=true;beep(90,.5,"sawtooth")}}
+  else if(t<1.4){ /* boca abierta hacia el jugador: el jugador se achica y vuela hacia la boca */
+   const k=ez((t-.5)/.9);g.position.set(tx,0,tz);open=1.5+.1*Math.sin(t*30);
+   d.position.set(tx,d0.y+(my-d0.y)*k,d0.z+(mz-d0.z)*k);d.rotation.set(-.6*k,k*6,0);
+   const s=Math.max(.05,1-.85*k);d.scale.set(d0.sx*s,d0.sy*s,d0.sz*s)}
+  else if(t<1.65){ /* ¡ñam! cierra la boca y se lo traga */
+   g.position.set(tx,0,tz);open=-.5;d.visible=false;
+   if(!C.bit){C.bit=true;shake=.35;try{red.style.opacity=.9}catch(e){}beep(120,.4,"sawtooth")}}
+  else if(t<2.4){ /* mastica y ruge */
+   const k=(t-1.65)/.75;g.position.set(tx,0,tz);open=k<.5?.15+.35*Math.abs(Math.sin(k*25)):1.4;d.visible=false;
+   if(k>.5&&!C.roar){C.roar=true;beep(70,.8,"sawtooth");shake=Math.max(shake,.3)}}""")
+rep("C.anim=false;C.eaten=true;d.visible=false;g.rotation.set(0,0,0);","C.anim=false;C.eaten=true;d.visible=false;g.rotation.set(0,Math.PI,0);")
+rep('const g=dino.g,w=clock*speed*.55;if(state==="over"){','const g=dino.g,w=clock*speed*.55;if(window.drRexCatch&&window.drRexCatch.anim){}else if(state==="over"){')
+rep("C.busy=true;C.anim=true;C.eaten=false;C.bit=false;C.roar=false;","C.busy=true;C.anim=true;C.eaten=false;C.bit=false;C.roar=false;C.roar0=false;")
+# 27 pista: huevos con textura (manchas y vetas, menos brillo blanco), fósiles más grandes, caja x2 más grande y llamativa
+rep('const eggT=tex(g=>{g.fillStyle="#fff0b8";g.fillRect(0,0,256,256);g.fillStyle="#e8a838";for(let i=0;i<14;i++){g.beginPath();g.arc(rnd(0,256),rnd(0,256),rnd(8,20),0,7);g.fill()}},1,1);',
+ 'const eggT=tex(g=>{const gr=g.createLinearGradient(0,0,0,256);gr.addColorStop(0,"#f3dca0");gr.addColorStop(1,"#d9b36a");g.fillStyle=gr;g.fillRect(0,0,256,256);for(let i=0;i<900;i++){g.fillStyle="rgba(120,80,30,"+rnd(.05,.18)+")";g.fillRect(rnd(0,256),rnd(0,256),2,2)}const C=["#8a4b1c","#a8612a","#6b3a17","#c07a35"];for(let i=0;i<26;i++){g.fillStyle=C[i%4];g.globalAlpha=rnd(.55,.95);g.beginPath();g.ellipse(rnd(0,256),rnd(0,256),rnd(5,16),rnd(4,11),rnd(0,3),0,7);g.fill()}g.globalAlpha=1;g.strokeStyle="rgba(110,60,20,.35)";g.lineWidth=2;for(let i=0;i<6;i++){g.beginPath();let x=rnd(0,256),y=rnd(0,256);g.moveTo(x,y);for(let k=0;k<5;k++){x+=rnd(-20,20);y+=rnd(-20,20);g.lineTo(x,y)}g.stroke()}},1,1);')
+rep('eggM=new T.MeshPhysicalMaterial({map:eggT,emissive:3352064,roughness:.3,metalness:.05,clearcoat:1,clearcoatRoughness:.12,envMapIntensity:1.8})','eggM=new T.MeshPhysicalMaterial({map:eggT,emissive:1708032,roughness:.45,metalness:0,clearcoat:.45,clearcoatRoughness:.3,envMapIntensity:.7})')
+rep('x2T=tex(g=>{g.fillStyle="#ffd54a";g.fillRect(0,0,256,256);g.fillStyle="#5a3300";g.font="bold 150px sans-serif";g.textAlign="center";g.fillText("\\xD72",128,180)},1,1)',
+ 'x2T=tex(g=>{const gr=g.createRadialGradient(128,110,20,128,128,180);gr.addColorStop(0,"#fff6a0");gr.addColorStop(.6,"#ffc21a");gr.addColorStop(1,"#e86a00");g.fillStyle=gr;g.fillRect(0,0,256,256);g.lineWidth=22;g.strokeStyle="#c2185b";g.strokeRect(11,11,234,234);g.font="900 150px sans-serif";g.textAlign="center";g.lineWidth=14;g.strokeStyle="#5a1a00";g.strokeText("\\xD72",128,182);g.fillStyle="#fff";g.fillText("\\xD72",128,182)},1,1)')
+rep('new T.MeshLambertMaterial({map:x2T,emissive:4469504})','new T.MeshLambertMaterial({map:x2T,emissive:7820032})')
+rep('if(!o)return;o.on=true;o.m.scale.setScalar((window.drK||1));','if(!o)return;o.on=true;o.m.scale.setScalar((window.drK||1)*(kind==="fossil"?1.9:1));')
+rep('if(!o)return null;o.on=true;o.m.scale.setScalar((window.drK||1));','if(!o)return null;o.on=true;o.m.scale.setScalar((window.drK||1)*(k==="fossil"?1.9:k==="x2"?1.7:1));')
+# 28 rendimiento móvil: la resolución dinámica puede bajar hasta 65 % cuando el celular no da abasto (antes 80 %)
+rep('DR2_DEFAULTS={resolution:1,minResolution:.8,','DR2_DEFAULTS={resolution:1,minResolution:.65,')
+def _edjs():
+    e=open('/tmp/dr/build/editor.js').read()
+    if EDITOR: return 'window.DR_EDITOR=1;\n'+e
+    i=e.index('/* ---------- INTERFAZ ---------- */')
+    return e[:i]+'\n})();\n'
+if EDITOR:
+    rep('<title>','<title>Editor · ',1) if s.count('<title>')==1 else None
+s+='\n<script id="drFixesPCJS">\nwindow.DR_HAND="data:image/webp;base64,'+base64.b64encode(open('/tmp/dr/build/hand_anim.webp','rb').read()).decode()+'";\n'+open('/tmp/dr/build/fixes.js').read()+open('/tmp/dr/build/ajustes.js').read()+open('/tmp/dr/build/mejoras.js').read()+_edjs()+'\n</script>\n'
+open(sys.argv[1],'w',encoding='utf-8').write(s)
+print('ok',len(s))
