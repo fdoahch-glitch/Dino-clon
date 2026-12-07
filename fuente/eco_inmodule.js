@@ -16,6 +16,8 @@
   const max=Math.max.apply(null,DU.filter(x=>x<99999));if((SV.eggs|0)>=max+300){const k=Math.floor(((SV.eggs|0)-max)/300);SV.eggs-=k*300;SV.gold=(SV.gold|0)+k;try{toast("🪺 El nido te dio "+k+" huevo"+(k>1?"s":"")+" dorado"+(k>1?"s":""))}catch(e){}}
   /* 5 huellas = 1 vida de reserva (máx. 1 por carrera) */
   if(usable(HU)>=5&&lives<5){spend(HU,5);lives++;try{toast("👣 5 huellas = 1 vida de reserva")}catch(e){}}
+  /* 3 dientes = imán al empezar */
+  if(usable(4)>=3){spend(4,3);mag=12;try{toast("🦷 3 dientes = imán al empezar")}catch(e){}}
   /* 3 garras = escudo al empezar */
   if(usable(GA)>=3&&!shield){spend(GA,3);shield=true;try{toast("🦖 3 garras = escudo al empezar")}catch(e){}}
  }catch(e){}};

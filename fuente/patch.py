@@ -147,6 +147,10 @@ rep('if(!o)return null;o.on=true;o.m.scale.setScalar((window.drK||1));','if(!o)r
 rep('DR2_DEFAULTS={resolution:1,minResolution:.8,','DR2_DEFAULTS={resolution:1,minResolution:.65,')
 # 29 bucle en "Nueva ficha de dinosaurio": el botón Desbloquear usaba una variable inexistente (f) y lanzaba un error antes de soltar la pantalla ("quiet" quedaba activo)
 rep("if(f>=15)clickIn(pn,","if(unl()>=15)clickIn(pn,")
+# 30 informe: para abrir el mundo siguiente hay que escapar del jefe de ese mundo (además del puntaje)
+rep('if(s>=WG[WIN]&&WIN===SV.story-1&&SV.story<5){','if(s>=WG[WIN]&&WIN===SV.story-1&&SV.story<5&&(SV.jefes&&SV.jefes[WIN]>0)){')
+rep('para abrir este mundo",2.6)','para abrir este mundo y escapa de su jefe",2.6)')
+rep('<small>Meta: ${WG[i]} puntos</small>','<small>Meta: ${WG[i]} puntos y escapar del jefe</small>')
 def _edjs():
     e=open('/tmp/dr/build/editor.js').read()
     if EDITOR: return 'window.DR_EDITOR=1;\n'+e

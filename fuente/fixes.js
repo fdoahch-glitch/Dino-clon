@@ -226,3 +226,14 @@ const im=new Image();im.className="drHand";im.alt="";im.src=window.DR_HAND;im.st
 "¿Sabías que los paleontólogos son los científicos que estudian los fósiles?"];
 let i=Math.floor(Math.random()*D.length);window.drDato=()=>D[(i++)%D.length];
 setInterval(()=>{const d=document.querySelector(".drLoadDescription");if(!d||!d.getClientRects().length)return;const n=Date.now();if(!d._t||n-d._t>4500){d._t=n;d.textContent=window.drDato();d.style.cssText+=";font:800 15px/1.4 'Trebuchet MS',sans-serif;color:#ffe9a8;background:#2a1608cc;border:2px solid #d9a441;border-radius:14px;padding:10px 14px"}},500)})();
+/* Pantallas pintadas a pantalla completa: las franjas de arriba y abajo continúan el color del borde de la propia imagen (sin deformarla ni repetir textos) */
+(function(){const css=document.createElement("style");css.textContent=".aFill{position:absolute;pointer-events:none;background-repeat:no-repeat;background-position:center top;z-index:2;filter:blur(16px) brightness(.8) saturate(.9);transform:scale(1.1)}.aScr .aStage,#drHome #drStage{position:relative;z-index:3}";document.head.appendChild(css);
+const ROWS=6;
+function fill(host,st){const im=st.querySelector("img");if(!im||!im.src)return;const r=st.getBoundingClientRect(),H=innerHeight;if(r.width<10||r.height<10)return;
+ let t=host.querySelector(":scope>.aFill.t"),b=host.querySelector(":scope>.aFill.b");if(!t){t=document.createElement("div");t.className="aFill t";b=document.createElement("div");b.className="aFill b";host.insertBefore(b,host.firstChild);host.insertBefore(t,host.firstChild)}
+ const bg='url("'+im.src+'")',th=Math.max(0,r.top),bh=Math.max(0,H-r.bottom);
+ if(t.dataset.s!==im.src){t.dataset.s=im.src}
+ t.style.cssText="left:"+r.left+"px;width:"+r.width+"px;top:0;height:"+(th+2)+"px;background-image:"+bg+";background-size:"+r.width+"px "+(r.height*(th+2)/ROWS)+"px;background-position:center -"+(.02*r.height*(th+2)/ROWS)+"px;display:"+(th<1?"none":"block");
+ b.style.cssText="left:"+r.left+"px;width:"+r.width+"px;top:"+(r.bottom-2)+"px;height:"+(bh+2)+"px;background-image:"+bg+";background-size:"+r.width+"px "+(r.height*(bh+2)/ROWS)+"px;background-position:center -"+(.98*r.height*(bh+2)/ROWS-(bh+2))+"px;display:"+(bh<1?"none":"block")}
+setInterval(()=>{for(const sc of document.querySelectorAll(".aScr.on")){const st=sc.querySelector(".aStage");if(st)fill(sc,st)}
+ const h=document.getElementById("drHome");if(h&&getComputedStyle(h).display!=="none"){const st=document.getElementById("drStage");if(st)fill(h,st)}},350)})();
