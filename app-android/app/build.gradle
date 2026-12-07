@@ -2,7 +2,7 @@ apply plugin: 'com.android.application'
 
 // Dirección donde está publicado el juego (GitHub Pages).
 def siteHost = 'fdoahch-glitch.github.io'
-def siteUrl = 'https://fdoahch-glitch.github.io/'
+def siteUrl = 'https://fdoahch-glitch.github.io/Dino-run/'
 
 android {
     namespace 'cl.atrapacuentos.dinorun'

@@ -1,0 +1,38 @@
+name: Publicar el juego (GitHub Pages)
+
+# Publica www/ en https://fdoahch-glitch.github.io/Dino-run/ con el modo sin internet
+# y las actualizaciones automáticas (web-extra/). La app Android abre esta dirección.
+
+on:
+  push:
+    branches: [main]
+    paths: ['www/**', 'web-extra/**', '.github/workflows/publicar-juego.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - name: Armar el sitio
+        run: mkdir _site && python3 web-extra/armar_sitio.py www _site
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v4
