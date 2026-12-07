@@ -146,19 +146,27 @@ function loadPtero(T){const el=$("drChi_ptero"),GL=window.GLTFLoaderLocal;if(!el
    const lim=sz.x*.12;if(Math.abs(v.x-ctr.x)>lim&&!(o.parent.isBone&&Math.abs(pv.x-ctr.x)>lim)){const pq=new T.Quaternion();o.parent.getWorldQuaternion(pq);const mq=new T.Quaternion();m.getWorldQuaternion(mq);pq.premultiply(mq.invert());wings.push({b:o,q0:o.quaternion.clone(),pq,side:Math.sign(v.x-ctr.x)})}});
   const g=new T.Group,piv=new T.Group;piv.add(m);m.position.set(-ctr.x,-bx.min.y,-ctr.z);g.add(piv);piv.scale.setScalar(7/Math.max(sz.x,.01));piv.rotation.y=Math.PI;
   const P={g,wings,t:0,o:null,on:false};PTS.push(P);return P})}
-let ambT=4,ptBusy=0;function getPtero(T){const f=PTS.find(P=>!P.on&&!P.res);if(f)return Promise.resolve(f);if(PTS.length+ptBusy>=5)return Promise.reject("max");ptBusy++;return loadPtero(T).finally(()=>ptBusy--)}
+let ambT=4,ptBusy=0,swT=9;function getPtero(T){const f=PTS.find(P=>!P.on&&!P.res);if(f)return Promise.resolve(f);if(PTS.length+ptBusy>=5)return Promise.reject("max");ptBusy++;return loadPtero(T).finally(()=>ptBusy--)}
+window.drGetPtero=getPtero;
 const _q=[0,0,0,0];
 function flap(T,P,tm){const ax=new T.Vector3(0,0,1),dq=new T.Quaternion(),pi=new T.Quaternion();
  for(const w of P.wings){const a=Math.sin(tm*9)*.75*w.side;dq.setFromAxisAngle(ax,a);pi.copy(w.pq).invert();w.b.quaternion.copy(pi).multiply(dq).multiply(w.pq).multiply(w.q0)}}
-window.drOnMeteor=function(o){const G=window.drGet&&window.drGet();if(!G)return;getPtero(G.T).then(P=>{if(!P.g.parent)G.sc.add(P.g);P.o=o;P.t=0;P.on=true;P.amb=false;P.g.visible=true;P.rel=false;P.g.rotation.set(0,0,0);if(P.rock)P.rock.visible=false}).catch(()=>{})};
+window.drOnMeteor=function(o){if(window.drPteroBoss&&window.drPteroBoss.on)return;const G=window.drGet&&window.drGet();if(!G)return;getPtero(G.T).then(P=>{if(!P.g.parent)G.sc.add(P.g);P.o=o;P.t=0;P.on=true;P.amb=false;P.swoop=false;P.g.scale.setScalar(1);P.g.visible=true;P.rel=false;P.g.rotation.set(0,0,0);if(P.rock)P.rock.visible=false}).catch(()=>{})};
 let lastT=performance.now();
 function frame(){requestAnimationFrame(frame);const now=performance.now(),dt=Math.min(.1,(now-lastT)/1000);lastT=now;const G=window.drGet&&window.drGet();if(!G)return;const T=G.T;
  const pool=G.pools&&G.pools.fossil;if(pool)for(const o of pool){if(o.on&&o.fzT==null){o.fzT=pick();const tx=tex(T,o.fzT);if(tx){if(!o._spr){o._spr=new T.Sprite(new T.SpriteMaterial({map:tx,transparent:true,depthWrite:false}));o.m.add(o._spr)}o._spr.material.map=tx;o._spr.material.needsUpdate=true;const k=1/Math.max(.05,o.m.scale.x);o._spr.scale.set(2.4*k,2.4*k,1);o._spr.position.set(0,1.9*k,0);o._spr.visible=true}}
   else if(!o.on&&o.fzT!=null){o.fzT=null;if(o._spr)o._spr.visible=false}
   if(o.on&&o._spr&&o._spr.visible)o._spr.material.rotation=Math.sin(now/600+o.z)*.12}
- if(G.state==="play"&&!G.paused){ambT-=dt;if(ambT<=0){ambT=5+Math.random()*5;getPtero(T).then(P=>{if(!P.g.parent)G.sc.add(P.g);const sd=Math.random()<.5?-1:1;P.o=null;P.t=0;P.on=true;P.rel=true;P.amb=true;P.sd=sd;P.vx=0;P.g.visible=true;P.g.rotation.set(0,0,sd*.12);P.g.position.set(sd*(6.8+Math.random()*1.2),5.2+Math.random()*1.6,70+Math.random()*15);
+ if(G.state==="play"&&!G.paused&&!(window.drPteroBoss&&(window.drPteroBoss.on))){swT-=dt;if(swT<=0&&G.WIN>=0){swT=14+Math.random()*10;getPtero(T).then(P=>{if(!P.g.parent)G.sc.add(P.g);const ln=Math.floor(Math.random()*3);P.o=null;P.t=0;P.on=true;P.rel=true;P.amb=false;P.swoop=true;P.punch=false;P.g.visible=true;P.g.scale.setScalar(1.6);if(P.rock)P.rock.visible=false;P.g.rotation.set(-.35,Math.PI,0);P.g.position.set([2.4,0,-2.4][ln],8,75)}).catch(()=>{})}}
+ if(G.state==="play"&&!G.paused){ambT-=dt;if(ambT<=0){ambT=5+Math.random()*5;getPtero(T).then(P=>{if(!P.g.parent)G.sc.add(P.g);const sd=Math.random()<.5?-1:1;P.o=null;P.t=0;P.on=true;P.rel=true;P.amb=true;P.swoop=false;P.g.scale.setScalar(1);P.sd=sd;P.vx=0;P.g.visible=true;P.g.rotation.set(0,0,sd*.12);P.g.position.set(sd*(6.8+Math.random()*1.2),5.2+Math.random()*1.6,70+Math.random()*15);
    if(!P.rock){P.rock=new T.Mesh(new T.DodecahedronGeometry(.42,0),new T.MeshLambertMaterial({color:0x7a5a3a,emissive:0x2a1608}))}P.rock.visible=true;P.rock.position.set(0,-.9,0);P.g.add(P.rock);P.drop=null;P.dropZ=18+Math.random()*22}).catch(()=>{})}}
  for(const P of PTS){if(!P.on)continue;if(!G.paused)P.t+=dt;const o=P.o;flap(T,P,P.t);const sp=(G.speed||10);
+  if(P.boss){try{window.drPteroBoss.step(dt,G)}catch(e){}continue}
+  if(P.swoop){const A=window.drBossAPI;if(!G.paused){if(P.punch){P.t2+=dt;P.g.position.x+=P.vx*dt;P.g.position.y+=P.vy*dt;P.vy-=6*dt;P.g.position.z+=4*dt;P.g.rotation.z+=dt*14;P.g.rotation.x+=dt*7;if(P.t2>1.6||P.g.position.y<-2){P.on=false;P.swoop=false;P.g.visible=false;P.g.rotation.set(0,0,0)}}
+   else{P.g.position.z-=((G.speed||10)*.55+10)*dt;P.g.position.y=Math.max(1.5,P.g.position.y-dt*(5.2-P.g.position.z*.03));P.g.rotation.set(-.35,Math.PI,0);
+    if(A&&Math.abs(P.g.position.z)<2.2&&Math.abs(P.g.position.x-A.px())<1.7){P.punch=true;P.t2=0;P.vx=(P.g.position.x>=A.px()?1:-1)*16;P.vy=9;try{window.drToast&&window.drToast("¡Golpeaste al pterodáctilo!",1.4)}catch(e){}}
+    else if(P.g.position.z<-8){P.on=false;P.swoop=false;P.g.visible=false}}}
+   continue}
   if(P.amb){ /* vuela por el costado de la pista hacia el jugador y suelta una roca al borde (no cae en los carriles) */
    if(!G.paused){P.g.position.z-=(sp*.45+6)*dt;P.g.position.y+=Math.sin(P.t*2.2)*.6*dt}
    if(!P.drop&&P.g.position.z<P.dropZ&&P.rock){P.drop=P.rock;P.g.remove(P.rock);G.sc.add(P.rock);P.rock.position.set(P.g.position.x-P.sd*1.2,P.g.position.y-.9,P.g.position.z);P.rock.userData.vy=0;P.rock.userData.vx=-P.sd*1.3;P.rock=null}
@@ -237,3 +245,40 @@ function fill(host,st){const im=st.querySelector("img");if(!im||!im.src)return;c
  b.style.cssText="left:"+r.left+"px;width:"+r.width+"px;top:"+(r.bottom-2)+"px;height:"+(bh+2)+"px;background-image:"+bg+";background-size:"+r.width+"px "+(r.height*(bh+2)/ROWS)+"px;background-position:center -"+(.98*r.height*(bh+2)/ROWS-(bh+2))+"px;display:"+(bh<1?"none":"block")}
 setInterval(()=>{for(const sc of document.querySelectorAll(".aScr.on")){const st=sc.querySelector(".aStage");if(st)fill(sc,st)}
  const h=document.getElementById("drHome");if(h&&getComputedStyle(h).display!=="none"){const st=document.getElementById("drStage");if(st)fill(h,st)}},350)})();
+
+/* ---------- JEFE DEL MUNDO 1: el pterodáctilo ----------
+   Vuela delante de ti y lanza meteoritos. En la pista salen HUESOS (los 3 carriles): al recogerlos se los lanzas solos.
+   Vida y velocidad según la dificultad. Si lo derrotas ganas el premio del jefe. */
+(function(){
+const CFG={easy:{hp:5,gap:3.6,vol:1,sway:.8,bone:2.2},medium:{hp:8,gap:2.8,vol:1,sway:1,bone:2.5},hard:{hp:12,gap:2.1,vol:2,sway:1.3,bone:2.8},extreme:{hp:16,gap:1.6,vol:2,sway:1.7,bone:3}};
+const dif=()=>{try{return localStorage.getItem("dr2Difficulty")||"easy"}catch(e){return"easy"}};
+const B={on:false};window.drPteroBoss=B;
+let P=null,shots=[],gT=6,atkT=2,boneT=1.2,t=0,hp=0,max=0,cfg=CFG.easy,bar=null,fill=null,hit=0,state="in",stT=0,pend=false;
+const css=document.createElement("style");css.textContent="#drBossBar{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 92px);transform:translateX(-50%);z-index:60;width:min(64vw,260px);pointer-events:none;font:900 12px 'Trebuchet MS',sans-serif;color:#fff3c8;text-shadow:0 1px 2px #000;text-align:center;display:none}#drBossBar .bk{height:16px;border:2px solid #4a2410;border-radius:10px;background:#2a1608cc;overflow:hidden;margin-top:2px}#drBossBar .bf{height:100%;background:linear-gradient(#ff6a4a,#c4261c);transition:width .25s}";document.head.appendChild(css);
+function mkBar(){if(bar)return;bar=document.createElement("div");bar.id="drBossBar";bar.innerHTML='<div>🦖 Pterodáctilo del Bosque · <span class="h">🦴 huesos = golpe · 🟡 hueso dorado = golpe fuerte</span></div><div class="bk"><div class="bf"></div></div>';document.body.appendChild(bar);fill=bar.querySelector(".bf")}
+const setBar=()=>{if(fill)fill.style.width=Math.max(0,hp/max*100)+"%"};
+function boneMesh(T){const g=new T.Group,m=new T.MeshLambertMaterial({color:0xfff2d0,emissive:0x665533});for(const s of[-1,1]){for(const z of[-.13,.13]){const b=new T.Mesh(new T.SphereGeometry(.24,10,8),m);b.position.set(s*.55,0,z);g.add(b)}}g.add(new T.Mesh(new T.CylinderGeometry(.11,.11,1.1,8).rotateZ(Math.PI/2),m));return g}
+B.start=function(){if(B.on||pend)return;const G=window.drGet&&window.drGet();if(!G)return;cfg=CFG[dif()]||CFG.easy;hp=max=cfg.hp;t=0;gT=6;atkT=2.5;boneT=1;hit=0;state="in";stT=0;pend=true;mkBar();
+ window.drGetPtero(G.T).then(p=>{pend=false;P=p;if(!p.g.parent)G.sc.add(p.g);p.o=null;p.t=0;p.on=true;p.boss=true;p.amb=false;p.swoop=false;p.rel=true;p.g.visible=true;p.g.scale.setScalar(3.2);p.g.rotation.set(0,0,0);p.g.position.set(0,22,80);if(p.rock)p.rock.visible=false;B.on=true;bar.style.display="block";setBar();
+  try{(window.drToast||(()=>{}))("⚠️ ¡Llega el Pterodáctilo del Bosque! ¡Recoge 🦴 y el 🟡 hueso dorado para derrotarlo!",3)}catch(e){}}).catch(()=>{pend=false})};
+B.stop=function(){B.on=false;pend=false;try{const G0=window.drGet();for(const o of(G0.pools.bone||[]).concat(G0.pools.gbone||[])){o.on=false;o.m.visible=false}}catch(e){}if(P){P.on=false;P.boss=false;P.g.visible=false;P.g.scale.setScalar(1);P.g.rotation.set(0,0,0)}for(const s of shots){if(s.m.parent)s.m.parent.remove(s.m)}shots=[];if(bar)bar.style.display="none"};
+window.drBoneGot=function(strong){if(!B.on||state!=="fight")return;const G=window.drGet(),A=window.drBossAPI;if(!G||!A||!P)return;const m=boneMesh(G.T);m.position.set(A.px(),1.4,0);G.sc.add(m);if(strong)m.scale.setScalar(1.8);shots.push({m,t:0,x0:A.px(),y0:1.4,z0:0,d:strong?3:1})};
+function win(G){state="dead";stT=0;if(bar)bar.querySelector(".h").textContent="¡Derrotado!";try{window.drBossEsc&&window.drBossEsc()}catch(e){}}
+B.step=function(dt,G){const A=window.drBossAPI;if(!A)return;
+ if(G.state!=="play"&&G.state!=="ready"){B.stop();return}
+ if(G.paused)return;
+ t+=dt;stT+=dt;const g=P.g;
+ if(state==="in"){const k=Math.min(1,stT/2.4);g.position.set(Math.sin(t*cfg.sway)*3,26-(26-13)*k,95-(95-56)*k);if(k>=1){state="fight";stT=0}}
+ else if(state==="fight"){g.position.set(Math.sin(t*cfg.sway)*3.6+Math.sin(t*cfg.sway*2.3)*.8,13+Math.sin(t*1.7)*1,56+Math.sin(t*.8)*2);
+  g.rotation.set(-.15,Math.PI,Math.sin(t*cfg.sway)*.12);
+  atkT-=dt;if(atkT<=0){atkT=cfg.gap;for(let v=0;v<cfg.vol;v++){const ln=v===0&&Math.random()<.6?A.lane():Math.floor(Math.random()*3);const o=A.put2("meteor",ln,(A.speed()*1.15+22)*(16.2/29.2));if(o)o.alt=17}}
+  boneT-=dt;if(boneT<=0){boneT=cfg.bone;A.put2("bone",Math.floor(Math.random()*3),70,.9)}
+  gT-=dt;if(gT<=0){gT=11+Math.random()*4;A.put2("gbone",Math.floor(Math.random()*3),70,1)}
+  if(stT>75){state="flee";stT=0;try{window.drBossFail&&window.drBossFail();(window.drToast||(()=>{}))("El pterodáctilo se escapó. ¡Inténtalo en la próxima carrera!",2.4)}catch(e){}}}
+ else if(state==="dead"){g.position.y+=dt*(12+stT*14);g.position.z+=dt*8;g.position.x+=dt*5;g.rotation.z+=dt*12;g.rotation.x+=dt*6;if(stT>2.2){B.on=false;B.stop()}}
+ else if(state==="flee"){g.position.y+=dt*10;g.position.z+=dt*14;if(stT>2.5){B.on=false;B.stop()}}
+ if(hit>0){hit-=dt;g.scale.setScalar(3.2*(1+.18*Math.sin(hit*40)))}else if(state==="fight")g.scale.setScalar(3.2);
+ for(let i=shots.length-1;i>=0;i--){const s=shots[i];s.t+=dt/.55;const k=Math.min(1,s.t),tp=g.position;s.m.position.set(s.x0+(tp.x-s.x0)*k,s.y0+(tp.y-s.y0)*k+Math.sin(k*Math.PI)*2.5,s.z0+(tp.z-s.z0)*k);s.m.rotation.z+=dt*14;s.m.rotation.x+=dt*6;
+  if(k>=1){if(s.m.parent)s.m.parent.remove(s.m);shots.splice(i,1);if(state==="fight"){hp-=s.d||1;hit=.5;setBar();if(hp<=0)win(G)}}}
+};
+})();

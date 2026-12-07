@@ -16,10 +16,11 @@
  let shExtra=0,runHits=0;
  const _hurt=hurt;hurt=function(o){const L=lives,had=shield;_hurt(o);if(had&&!shield&&shExtra>0&&inv>0&&lives===L){shExtra--;shield=true;try{toast("🛡️ ¡Escudo reforzado! Le quedan "+(shExtra+1)+" golpes",1.4)}catch(e){}}if(lives<L)runHits++};
  /* --- jefe por mundo --- */
- const JEFES=["el Gigante del Bosque de Aysén","el Coloso del Desierto de Atacama","el Cazador del Valle del Toqui","la Bestia del Humedal de Hornitos","el Rey de la Llanura de Magallanes"];
+ const JEFES=["el Pterodáctilo del Bosque de Aysén","el Coloso del Desierto de Atacama","el Cazador del Valle del Toqui","la Bestia del Humedal de Hornitos","el Rey de la Llanura de Magallanes"];
  window.drJefes=JEFES;window.drBossState=()=>({bossOn,bossDone,bossSeen,chSt,dist:Math.floor(dist),parts:parts.visible});
  let bossOn=false,bossDone=false,bossExt=false,bossSeen=false,bossWin=false;
  const bossDist=()=>{const a=E().jefeMetros||[1200,1400,1600,1800,2000];return a[WIN]||a[a.length-1]};
+ window.drBossFail=()=>{bossOn=false};
  window.drBossEsc=()=>{if(!bossOn)return false;bossOn=false;bossWin=true;SV.jefes=SV.jefes||{};const first=!SV.jefes[WIN];const J=E().jefePremio||{monedas:150,oro:1,primeraMonedas:400,primeraOro:3};
   const c=first?(J.primeraMonedas||400):(J.monedas||150),g=first?(J.primeraOro||3):(J.oro||1);coinsN+=c;runGold+=g;SV.jefes[WIN]=(SV.jefes[WIN]|0)+1;
   try{toast("🏆 ¡Escapaste de "+JEFES[WIN]+"! +"+c+" monedas y +"+g+" 🌟",2.6)}catch(e){}beep(1400,.25);return true};
@@ -33,7 +34,7 @@
  window.drFrameTick=dt=>{try{
   if(state!=="play")return;
   /* jefe */
-  if(!bossDone&&chSt===0&&dist>=bossDist()&&!(window.drL2&&window.drL2.on)){bossDone=true;bossOn=true;bossExt=false;bossSeen=false;chT=0;fc=true;try{toast("⚠️ ¡Se acerca "+JEFES[WIN]+"! ¡Escapa para ganar un gran premio!",2.6)}catch(e){}}
+  if(!bossDone&&chSt===0&&dist>=bossDist()&&!(window.drL2&&window.drL2.on)){bossDone=true;bossOn=true;bossExt=false;bossSeen=false;if(WIN===0&&window.drPteroBoss){try{window.drPteroBoss.start()}catch(e){}return}chT=0;fc=true;try{toast("⚠️ ¡Se acerca "+JEFES[WIN]+"! ¡Escapa para ganar un gran premio!",2.6)}catch(e){}}
   if(bossOn){if(chSt===2&&!bossExt){bossExt=true;chD*=1.7}if(chSt>0)bossSeen=true;else if(bossSeen){bossOn=false;try{toast("El jefe se escapó. ¡Inténtalo en la próxima carrera!",2)}catch(e){}}}
   /* partículas */
   const q=(localStorage.getItem("drQual")||"medio"),P=PCOL[WIN];
@@ -45,7 +46,7 @@
   parts.position.x=(typeof px==="number"?px:0)*.5;pg.attributes.position.needsUpdate=true}catch(e){}};
  setInterval(()=>{if(state!=="play")parts.visible=false},500);
  /* --- por carrera: reinicio y resultados --- */
- const _rr=window.drReviveReset;window.drReviveReset=function(){_rr&&_rr();bossOn=bossDone=bossExt=bossSeen=bossWin=false;shExtra=0;runHits=0};
+ const _rr=window.drReviveReset;window.drReviveReset=function(){_rr&&_rr();try{window.drPteroBoss&&window.drPteroBoss.stop()}catch(e){}bossOn=bossDone=bossExt=bossSeen=bossWin=false;shExtra=0;runHits=0};
  const _er=endRun;endRun=function(){const was=!ended;const R=was?{w:WIN,m:Math.floor(dist),h:eggsN,esc:runCh,hits:runHits,jefe:bossWin,fos:runFos}:null;const out=_er.apply(this,arguments);
   if(R){try{SV.tot=SV.tot||{};const t=SV.tot;t.m=(t.m|0)+R.m;t.runs=(t.runs|0)+1;t.esc=(t.esc|0)+R.esc;t.h=(t.h|0)+R.h;t.fos=(t.fos|0)+(R.fos|0);if(R.jefe)t.jefes=(t.jefes|0)+1;t.maxm=Math.max(t.maxm|0,R.m);
    const msgs=[];if(window.drRetosCheck)msgs.push(...window.drRetosCheck(R));if(window.drLogrosCheck)msgs.push(...window.drLogrosCheck());save();
