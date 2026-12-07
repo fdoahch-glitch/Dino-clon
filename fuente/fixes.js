@@ -244,6 +244,7 @@ const ROWS=6;
 function fill(host,st){const im=st.querySelector("img");if(!im||!im.src)return;const r=st.getBoundingClientRect(),H=innerHeight;if(r.width<10||r.height<10)return;
  let t=host.querySelector(":scope>.aFill.t"),b=host.querySelector(":scope>.aFill.b");if(!t){t=document.createElement("div");t.className="aFill t";b=document.createElement("div");b.className="aFill b";host.insertBefore(b,host.firstChild);host.insertBefore(t,host.firstChild)}
  const bg='url("'+im.src+'")',th=Math.max(0,r.top),bh=Math.max(0,H-r.bottom);
+ const fk=[Math.round(r.left),Math.round(r.width),Math.round(r.height),Math.round(th),Math.round(bh),im.src.length,im.src.slice(-24)].join("|");if(host._fk===fk&&host.querySelector(":scope>.aFill.t"))return;host._fk=fk;
  if(t.dataset.s!==im.src){t.dataset.s=im.src}
  t.style.cssText="left:"+r.left+"px;width:"+r.width+"px;top:0;height:"+(th+2)+"px;background-image:"+bg+";background-size:"+r.width+"px "+(r.height*(th+2)/ROWS)+"px;background-position:center -"+(.02*r.height*(th+2)/ROWS)+"px;display:"+(th<1?"none":"block");
  b.style.cssText="left:"+r.left+"px;width:"+r.width+"px;top:"+(r.bottom-2)+"px;height:"+(bh+2)+"px;background-image:"+bg+";background-size:"+r.width+"px "+(r.height*(bh+2)/ROWS)+"px;background-position:center -"+(.98*r.height*(bh+2)/ROWS-(bh+2))+"px;display:"+(bh<1?"none":"block")}
