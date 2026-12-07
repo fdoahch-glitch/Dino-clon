@@ -1,0 +1,34 @@
+apply plugin: 'com.android.application'
+
+// Dirección donde está publicado el juego (GitHub Pages).
+def siteHost = 'fdoahch-glitch.github.io'
+def siteUrl = 'https://fdoahch-glitch.github.io/'
+
+android {
+    namespace 'cl.atrapacuentos.dinorun'
+    compileSdk 37
+    defaultConfig {
+        applicationId 'cl.atrapacuentos.dinorun'
+        minSdk 23
+        targetSdk 37
+        versionCode Integer.parseInt(System.getenv('VERSION_CODE') ?: '10')
+        versionName "2.0." + (System.getenv('VERSION_CODE') ?: '10')
+        manifestPlaceholders = [hostName: siteHost, launchUrl: siteUrl]
+        resValue 'string', 'assetStatements', '[{ "relation": ["delegate_permission/common.handle_all_urls"], "target": { "namespace": "web", "site": "' + siteUrl + '" } }]'
+    }
+    buildTypes {
+        release {
+            signingConfig signingConfigs.debug
+            minifyEnabled false
+        }
+    }
+    buildFeatures { resValues true }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.6.2'
+}
