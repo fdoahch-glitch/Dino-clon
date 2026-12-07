@@ -110,7 +110,7 @@ rep('w.g.position.set(w.x,0,w.z)}','w.g.position.set(w.x,0,w.z);w.g.visible=fals
 s=s.replace('if(o){o.alt=30;try{window.drOnMeteor','if(o){o.alt=17;try{window.drOnMeteor')
 # 22 el dino que viene de frente a atacar es el mismo T-Rex que persigue
 rep('else if(o.k==="raptor"){o.z-=14*dt;o.m.position.z=o.z;const u=o.m.userData,s=Math.sin(clock*14);u.legs[0].rotation.x=s;u.legs[1].rotation.x=-s;',
- 'else if(o.k==="raptor"){o.z-=14*dt;o.m.position.z=o.z;const u=o.m.userData,s=Math.sin(clock*14);u.legs[0].rotation.x=s;u.legs[1].rotation.x=-s;if(u.rx===undefined){u.rx=null;try{u.rx=rexGLB()}catch(e){try{u.rx=rex()}catch(_){}}if(u.rx){u.rx.g.rotation.y=Math.PI;u.rx.g.scale.setScalar(1.15);o.m.add(u.rx.g);o.m.children[0].visible=false}}if(u.rx){u.rx.g.visible=true;try{u.rx.anim(clock*11,.55+.45*Math.sin(clock*4))}catch(e){}}if(WIN===0&&u.pt===undefined&&window.drPteroModel){u.pt=null;window.drPteroModel().then(p=>{u.pt=p;p.g.scale.setScalar(.6);p.g.position.set(0,1.3,0);p.g.rotation.set(-.08,Math.PI,0);o.m.add(p.g)}).catch(()=>{u.pt=undefined})}{const pt1=WIN===0;if(u.pt){u.pt.g.visible=pt1;if(pt1){u.pt.g.position.y=1.3+Math.sin(clock*5)*.18;try{window.drPteroFlap(u.pt,clock)}catch(e){}}}if(u.rx&&pt1)u.rx.g.visible=false}')
+ 'else if(o.k==="raptor"){o.z-=14*dt;o.m.position.z=o.z;const u=o.m.userData,s=Math.sin(clock*14);u.legs[0].rotation.x=s;u.legs[1].rotation.x=-s;if(u.rx===undefined){u.rx=null;try{u.rx=rexGLB()}catch(e){try{u.rx=rex()}catch(_){}}if(u.rx){u.rx.g.rotation.y=Math.PI;u.rx.g.scale.setScalar(1.15);o.m.add(u.rx.g);o.m.children[0].visible=false}}if(u.rx){u.rx.g.visible=true;try{u.rx.anim(clock*11,.55+.45*Math.sin(clock*4))}catch(e){}}if(WIN===0&&u.pt===undefined&&window.drPteroModel){u.pt=null;window.drPteroModel().then(p=>{u.pt=p;p.g.scale.setScalar(.6);p.g.position.set(0,1.3,0);p.g.rotation.set(.08,0,0);o.m.add(p.g)}).catch(()=>{u.pt=undefined})}{const pt1=WIN===0;if(u.pt){u.pt.g.visible=pt1;if(pt1){u.pt.g.position.y=1.3+Math.sin(clock*5)*.18;try{window.drPteroFlap(u.pt,clock)}catch(e){}}}if(u.rx&&pt1)u.rx.g.visible=false}')
 # 24 (quitado: la portada vuelve a la imagen original)
 # 25 inicio de carrera: en vez de "Inspirado en el libro…" muestra datos "¿Sabías que…?" de dinosaurios chilenos (fixes.js DR_DATOS)
 rep("desc.className='drLoadDescription';desc.textContent='Inspirado en el libro Huellas: Dinosaurios chilenos de Marité Villablanca';","desc.className='drLoadDescription';desc.textContent=(window.drDato?window.drDato():'');")
@@ -161,6 +161,7 @@ rep('o.m.scale.setScalar((window.drK||1)*(k==="fossil"?1.9:k==="x2"?1.7:1));o.z=
 rep('o.m.position.y=o.y+Math.sin(clock*3+o.z)*.07}else if(o.k==="raptor")','o.m.position.y=o.y+Math.sin(clock*3+o.z)*((o.k==="bone"||o.k==="gbone")?.32:.07)}else if(o.k==="raptor")')
 rep('const specialPickup=o.k==="fossil"||o.k==="gegg",','const specialPickup=o.k==="fossil"||o.k==="gegg"||o.k==="bone"||o.k==="gbone",')
 # 33 el aviso central (toast) se oculta mientras el juego está en pausa (fixes.js)
+# 34 botón 📊 Analizar juego (analizador.js, al final de drFixesPCJS): registra rendimiento y descarga un informe .txt
 rep('document.body.appendChild(tt);function toast(t,d){','tt.id="drTT";document.body.appendChild(tt);function toast(t,d){')
 def _edjs():
     e=open('/tmp/dr/build/editor.js').read()
@@ -169,6 +170,6 @@ def _edjs():
     return e[:i]+'\n})();\n'
 if EDITOR:
     rep('<title>','<title>Editor · ',1) if s.count('<title>')==1 else None
-s+='\n<script id="drFixesPCJS">\nwindow.DR_HAND="data:image/webp;base64,'+base64.b64encode(open('/tmp/dr/build/hand_anim.webp','rb').read()).decode()+'";\n'+open('/tmp/dr/build/fixes.js').read()+open('/tmp/dr/build/ajustes.js').read()+open('/tmp/dr/build/mejoras.js').read()+_edjs()+'\n</script>\n'
+s+='\n<script id="drFixesPCJS">\nwindow.DR_HAND="data:image/webp;base64,'+base64.b64encode(open('/tmp/dr/build/hand_anim.webp','rb').read()).decode()+'";\n'+open('/tmp/dr/build/fixes.js').read()+open('/tmp/dr/build/ajustes.js').read()+open('/tmp/dr/build/mejoras.js').read()+open('/tmp/dr/build/analizador.js').read()+_edjs()+'\n</script>\n'
 open(sys.argv[1],'w',encoding='utf-8').write(s)
 print('ok',len(s))

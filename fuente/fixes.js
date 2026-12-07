@@ -263,7 +263,7 @@ function mkBar(){if(bar)return;bar=document.createElement("div");bar.id="drBossB
 const setBar=()=>{if(fill)fill.style.width=Math.max(0,hp/max*100)+"%"};
 function boneMesh(T){const g=new T.Group,m=new T.MeshLambertMaterial({color:0xfff2d0,emissive:0x665533});for(const s of[-1,1]){for(const z of[-.13,.13]){const b=new T.Mesh(new T.SphereGeometry(.24,10,8),m);b.position.set(s*.55,0,z);g.add(b)}}g.add(new T.Mesh(new T.CylinderGeometry(.11,.11,1.1,8).rotateZ(Math.PI/2),m));return g}
 B.start=function(){if(B.on||pend)return;const G=window.drGet&&window.drGet();if(!G)return;cfg=CFG[dif()]||CFG.easy;hp=max=cfg.hp;t=0;gT=6;atkT=2.5;boneT=1;hit=0;state="in";stT=0;pend=true;mkBar();
- window.drGetPtero(G.T).then(p=>{pend=false;P=p;if(!p.g.parent)G.sc.add(p.g);p.o=null;p.t=0;p.on=true;p.boss=true;p.amb=false;p.swoop=false;p.rel=true;p.g.visible=true;p.g.scale.setScalar(BS);p.g.rotation.set(-.08,Math.PI,0);p.g.position.set(0,1.5,95);if(p.rock)p.rock.visible=false;B.on=true;bar.style.display="block";setBar();
+ window.drGetPtero(G.T).then(p=>{pend=false;P=p;if(!p.g.parent)G.sc.add(p.g);p.o=null;p.t=0;p.on=true;p.boss=true;p.amb=false;p.swoop=false;p.rel=true;p.g.visible=true;p.g.scale.setScalar(BS);p.g.rotation.set(.08,0,0);p.g.position.set(0,1.5,95);if(p.rock)p.rock.visible=false;B.on=true;bar.style.display="block";setBar();
   try{(window.drToast||(()=>{}))("⚠️ ¡Llega el Pterodáctilo del Bosque! ¡Recoge 🦴 y el 🟡 hueso dorado para derrotarlo!",3)}catch(e){}}).catch(()=>{pend=false})};
 B.stop=function(){B.on=false;pend=false;try{const G0=window.drGet();for(const o of(G0.pools.bone||[]).concat(G0.pools.gbone||[])){o.on=false;o.m.visible=false}}catch(e){}if(P){P.on=false;P.boss=false;P.g.visible=false;P.g.scale.setScalar(1);P.g.rotation.set(0,0,0)}for(const s of shots){if(s.m.parent)s.m.parent.remove(s.m)}shots=[];if(bar)bar.style.display="none"};
 window.drBoneGot=function(strong){if(!B.on||state!=="fight")return;const G=window.drGet(),A=window.drBossAPI;if(!G||!A||!P)return;const m=boneMesh(G.T);m.position.set(A.px(),1.4,0);G.sc.add(m);if(strong)m.scale.setScalar(1.8);shots.push({m,t:0,x0:A.px(),y0:1.4,z0:0,d:strong?3:1})};
@@ -272,9 +272,9 @@ B.step=function(dt,G){const A=window.drBossAPI;if(!A)return;
  if(G.state!=="play"&&G.state!=="ready"){B.stop();return}
  if(G.paused)return;
  t+=dt;stT+=dt;const g=P.g;
- if(state==="in"){const k=Math.min(1,stT/2.4);g.position.set(Math.sin(t*cfg.sway)*2.4,1.5+Math.sin(t*5)*.2,95-(95-22)*k);g.rotation.set(-.08,Math.PI,0);if(k>=1){state="fight";stT=0}}
+ if(state==="in"){const k=Math.min(1,stT/2.4);g.position.set(Math.sin(t*cfg.sway)*2.4,1.5+Math.sin(t*5)*.2,95-(95-22)*k);g.rotation.set(.08,0,0);if(k>=1){state="fight";stT=0}}
  else if(state==="fight"){g.position.set(Math.sin(t*cfg.sway)*2.4+Math.sin(t*cfg.sway*2.3)*.4,1.5+Math.sin(t*5)*.2,22+Math.sin(t*.8)*2);
-  g.rotation.set(-.08,Math.PI,Math.sin(t*cfg.sway)*.12);
+  g.rotation.set(.08,0,Math.sin(t*cfg.sway)*.12);
   atkT-=dt;if(atkT<=0){atkT=cfg.gap;for(let v=0;v<cfg.vol;v++){const ln=v===0&&Math.random()<.6?A.lane():Math.floor(Math.random()*3);const o=A.put2("meteor",ln,(A.speed()*1.15+22)*(16.2/29.2));if(o)o.alt=17}}
   boneT-=dt;if(boneT<=0){boneT=cfg.bone;A.put2("bone",Math.floor(Math.random()*3),70,.9)}
   gT-=dt;if(gT<=0){gT=11+Math.random()*4;A.put2("gbone",Math.floor(Math.random()*3),70,1)}
