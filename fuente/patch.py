@@ -177,23 +177,23 @@ rep('setInterval(function(){if(raf||!navigator.getGamepads)return;','setInterval
 # 37 calidad a 60 FPS (informe aprobado 7-dic): Bajo 1,5 · Medio 1,75 · Alto 2,0, sin resolución automática, MSAA 4×, anisotropía máxima,
 #    árboles lejanos a 80 m, engranaje con Avanzado + Exportar, Actualización (app Android)
 rep('const dr2DprCap=dr2DeviceTier==="entrada"?1:dr2DeviceTier==="medio"?1.25:1.5;const dr2DisplayPR=Math.min(devicePixelRatio||1,dr2DprCap);',
- 'const drQ0=(()=>{try{return localStorage.getItem("drQual")||"alto"}catch(e){return"alto"}})();const DRQPR={bajo:1.5,medio:1.7,alto:1.85};const dr2DprCap=DRQPR[drQ0]||2;let dr2DisplayPR=Math.min(devicePixelRatio||1,dr2DprCap);window.drSetPR=v=>{dr2DisplayPR=Math.min(devicePixelRatio||1,v)};')
+ 'const drQ0=(()=>{try{return localStorage.getItem("drQual")||"alto"}catch(e){return"alto"}})();const DRQPR={bajo:1.5,medio:1.5,alto:1.5};const dr2DprCap=DRQPR[drQ0]||2;let dr2DisplayPR=Math.min(devicePixelRatio||1,dr2DprCap);window.drSetPR=v=>{dr2DisplayPR=Math.min(devicePixelRatio||1,v)};')
 rep('const dr2MSAA=(()=>{try{return dr2DeviceTier==="entrada"?0:Math.min(2,dr2GL.getParameter(dr2GL.MAX_SAMPLES)||0)}catch(e){return 0}})();',
- 'const dr2MSAA=(()=>{try{return Math.min(drQ0==="bajo"?2:4,dr2GL.getParameter(dr2GL.MAX_SAMPLES)||0)}catch(e){return 0}})();')
+ 'const dr2MSAA=(()=>{try{return Math.min(drQ0==="alto"?4:2,dr2GL.getParameter(dr2GL.MAX_SAMPLES)||0)}catch(e){return 0}})();')
 rep('const DRQ={bajo:{res:.67,sh:false,an:false,dn:.5},medio:{res:.9,sh:false,an:true,dn:.8},alto:{res:1,sh:true,an:true,dn:1}};',
- 'const DRQ={bajo:{res:1,sh:false,an:true,dn:.7,pr:1.5,ms:2},medio:{res:1,sh:false,an:true,dn:.85,pr:1.7,ms:4},alto:{res:1,sh:true,an:true,dn:1,pr:1.85,ms:4}};')
+ 'const DRQ={bajo:{res:1,sh:false,an:true,dn:.7,pr:1.5,ms:2},medio:{res:1,sh:false,an:true,dn:.85,pr:1.5,ms:2},alto:{res:1,sh:true,an:true,dn:1,pr:1.5,ms:4}};')
 rep('dr2Cfg={...dr2Cfg,resolution:q.res,dynamic:l==="alto",shadows:q.sh,aniso:q.an};',
  'try{window.drSetPR&&window.drSetPR(q.pr);const ms=Math.min(q.ms,dr2MaxSamples||0);if(dr2UpscaleTarget&&dr2UpscaleTarget.samples!==ms){dr2UpscaleTarget.samples=ms;dr2UpscaleTarget.dispose()}}catch(e){}dr2Cfg={...dr2Cfg,resolution:1,minResolution:1,renderScale:1,dynamic:false,shadows:q.sh,aniso:true};')
 rep('function dr2Apply(resetResolution=true){','function dr2Apply(resetResolution=true){dr2Cfg.dynamic=false;dr2Cfg.resolution=1;dr2Cfg.minResolution=1;')
 rep('localStorage.getItem("dr2GfxVer")!=="4"){localStorage.removeItem("dr2GraphicsSettings");localStorage.setItem("dr2GfxVer","4")',
  'localStorage.getItem("dr2GfxVer")!=="5"){localStorage.removeItem("dr2GraphicsSettings");localStorage.setItem("dr2GfxVer","5")')
-rep('maxA=Math.min(R.capabilities.getMaxAnisotropy(),(typeof dr2DeviceTier!=="undefined"&&dr2DeviceTier==="entrada")?4:8)','maxA=Math.min(16,R.capabilities.getMaxAnisotropy())')
+rep('maxA=Math.min(R.capabilities.getMaxAnisotropy(),(typeof dr2DeviceTier!=="undefined"&&dr2DeviceTier==="entrada")?4:8)','maxA=Math.min(8,R.capabilities.getMaxAnisotropy())')
 rep('const FAR=58,','const FAR=80,')
 rep('window.drPace=()=>{const H=hz12();','window.drPace=()=>{return 0;const H=hz12();')
 rep('fx:true,postOk:false},dxCfg,{postOk:false});','fx:true,postOk:false},dxCfg,{post:true,postOk:false});')
 rep('<div class="dr2Group"><h3>Calidad visual</h3>','<div class="dr2Group" id="drQGroup"><h3>Calidad visual</h3>')
 rep('<span class="dr2Sub" id="drQSub">Alto: sombras y máxima nitidez. Medio: equilibrado. Bajo: más fluido en celulares lentos.</span>',
- '<span class="dr2Sub" id="drQSub">Siempre 60 FPS. Alto: máxima nitidez (1,85×). Medio: 1,7×. Bajo: 1,5×, nítido y más liviano.</span><div id="drAdvRow" style="display:flex;gap:8px;margin-top:10px"><button type="button" id="drAdvBtn">🔧 Avanzado</button><button type="button" id="drUpdBtn2" hidden>⟳ Actualización</button></div>')
+ '<span class="dr2Sub" id="drQSub">Siempre 60 FPS y resolución base 1,5×. Alto: sombras y suavizado ×4. Medio: suavizado ×2. Bajo: más liviano.</span><div id="drAdvRow" style="display:flex;gap:8px;margin-top:10px"><button type="button" id="drAdvBtn">🔧 Avanzado</button><button type="button" id="drUpdBtn2" hidden>⟳ Actualización</button></div>')
 # 38 (7-dic tarde) CAUSA de 30 FPS en Medio/Bajo: el bucle tenía un segundo limitador ("Límite de renderizado 60") sin tolerancia:
 #    con pantalla de 60 Hz cada cuadro llega a ~16,6 ms < 16,67 ms → se saltaba uno de cada dos (30 FPS) justo cuando la GPU
 #    va holgada (Medio/Bajo). En Alto los cuadros llegaban un poco tarde y pasaban. El tope de 60 lo hace solo medidor.js.
@@ -217,6 +217,17 @@ rep('window.drPrewarm=()=>{try{sc.traverse(o=>{if(o.material){for(const m of[].c
 rep('try{R.compile(sc,cam)}catch(e){}for(const [o,n] of cn)o.count=n;','try{window.drCompileChunked?window.drCompileChunked():R.compile(sc,cam)}catch(e){}for(const [o,n] of cn)o.count=n;')
 # 40 diagnóstico de FPS en el teléfono (botón en Avanzado): mide qué factor limita los cuadros
 rep('window.drQualApply=drQualApply;','window.drQualApply=drQualApply;window.drDQ=DRQ;')
+# 41 (7-dic noche, informe aprobado) imagen: contraste en S, exposición +5 %, buffer intermedio sRGB (sin bandas en sombras),
+#    dither, tinte por mundo, bloom amplio a 1/8, luces: sol más cálido y relleno azulado
+rep('uniform float uSharpness;uniform sampler2D tBloom;uniform float uPost,uBloomI;','uniform float uSharpness;uniform sampler2D tBloom;uniform float uPost,uBloomI;uniform vec3 uTint;')
+rep('uPost>.5){outColor+=texture(tBloom,vUv).rgb*uBloomI;vec3 a=outColor*1.12;','uPost>.5){outColor+=texture(tBloom,vUv).rgb*uBloomI;outColor*=uTint*1.05;vec3 a=outColor*1.12;')
+rep('outColor*=1.0-dot(q,q)*.55;}fragColor=vec4(dr2LinearToSRGB(outColor),1.0);','outColor*=1.0-dot(q,q)*.55;}vec3 drV=dr2LinearToSRGB(outColor);if(uPost>.5){drV=mix(drV,drV*drV*(3.0-2.0*drV),.2);drV+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.0;}fragColor=vec4(drV,1.0);')
+rep('M.uniforms.uPost={value:0};','M.uniforms.uPost={value:0};M.uniforms.uTint={value:new T.Vector3(1,1,1)};')
+rep('const W=Math.max(2,dr2UpscaleTarget.width>>2),H=Math.max(2,dr2UpscaleTarget.height>>2);','const W=Math.max(2,dr2UpscaleTarget.width>>3),H=Math.max(2,dr2UpscaleTarget.height>>3);')
+rep('dr2UpscaleTarget.texture.generateMipmaps=false;','dr2UpscaleTarget.texture.generateMipmaps=false;dr2UpscaleTarget.texture.colorSpace=T.SRGBColorSpace;')
+rep('if(window.drWorldHook)window.drWorldHook(i)}','try{const TN=[[1,1.03,.98],[1.05,1.01,.94],[.98,1.01,1.05],[.99,1.03,1.03],[1.03,1,.97]][i]||[1,1,1];dr2UpscaleMaterial.uniforms.uTint.value.set(TN[0],TN[1],TN[2])}catch(e){}if(window.drWorldHook)window.drWorldHook(i)}')
+rep('const sun=new T.DirectionalLight(16773312,1);','const sun=new T.DirectionalLight(16772784,1.05);')
+rep('const fill=new T.DirectionalLight(16773592,.22);','const fill=new T.DirectionalLight(12572415,.28);')
 def _edjs():
     e=open('/tmp/dr/build/editor.js').read()
     if EDITOR: return 'window.DR_EDITOR=1;\n'+e
