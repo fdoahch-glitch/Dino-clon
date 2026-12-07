@@ -83,7 +83,6 @@ public class MainActivity extends BridgeActivity {
             if (wv == null) return;
             WebSettings s = wv.getSettings();
             s.setMediaPlaybackRequiresUserGesture(false);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) s.setOffscreenPreRaster(true);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 wv.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false);
             }
