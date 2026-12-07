@@ -32,7 +32,7 @@ function informe(){const S=A.seg.filter(s=>s.est==="play"),all=A.seg;const fps=S
  const porObj=Object.keys(buckets).sort().map(k=>"  objetos "+k+": "+prom(buckets[k])+" FPS promedio ("+buckets[k].length+" s)").join("\n");
  const peores=S.slice().sort((a,b)=>a.fps-b.fps).slice(0,15).map(s=>"  t="+s.t+"s mundo "+s.mundo+" "+s.m+" m: "+s.fps+" FPS, peor cuadro "+s.msMax+" ms, objetos "+s.obj+", dibujos "+s.dc+", triángulos "+s.tri+(s.jefe?" (JEFE)":"")).join("\n");
  const ua=navigator.userAgent,scr=screen.width+"x"+screen.height+" @"+devicePixelRatio;
- let txt="INFORME DE RENDIMIENTO · DINO RUN\n"+new Date().toLocaleString("es-CL")+"\nDispositivo: "+ua+"\nPantalla: "+scr+"\nDuración: "+fmt(all.length)+" ("+S.length+" s jugando, "+A.partidas+" partidas)\n\n"
+ let txt="INFORME DE RENDIMIENTO · DINO RUN\n"+new Date().toLocaleString("es-CL")+"\nDispositivo: "+ua+"\nPantalla: "+scr+(window.DinoAndroid&&DinoAndroid.version?"\nApp: "+(()=>{try{return DinoAndroid.version()}catch(e){return"?"}})():"")+"\nDuración: "+fmt(all.length)+" ("+S.length+" s jugando, "+A.partidas+" partidas)\n\n"
   +"FPS jugando: promedio "+prom(fps)+", mínimo "+(fps.length?Math.min(...fps):0)+", máximo "+(fps.length?Math.max(...fps):0)+"\n"
   +"Segundos bajo 45 FPS: "+S.filter(s=>s.fps<45).length+" · bajo 35 FPS: "+S.filter(s=>s.fps<35).length+"\n"
   +"Tirones (>45 ms) jugando: "+A.hitches.length+"\n"

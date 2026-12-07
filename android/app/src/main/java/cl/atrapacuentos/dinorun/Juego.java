@@ -86,6 +86,7 @@ public class Juego extends Activity {
             getWindow().setAttributes(lp);
         }
         pedir60Hz();
+        rendimientoSostenido();
 
         carpetaSitio().mkdirs();
         cargador = new WebViewAssetLoader.Builder()
@@ -96,7 +97,7 @@ public class Juego extends Activity {
 
         web = new WebView(this);
         web.setBackgroundColor(0xFF000000);
-        web.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+        // Sin capa de hardware propia: evita copiar la pantalla completa en una capa extra cada cuadro.
         if (Build.VERSION.SDK_INT >= 26) web.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -138,6 +139,25 @@ public class Juego extends Activity {
     }
 
     /** Pide a la pantalla 60 Hz (en celulares de 90/120 Hz el juego queda parejo a 60 FPS). */
+    boolean sostenido = false;
+
+    void rendimientoSostenido() {
+        try {
+            if (Build.VERSION.SDK_INT >= 24) {
+                android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
+                if (pm != null && pm.isSustainedPerformanceModeSupported()) {
+                    getWindow().setSustainedPerformanceMode(true);
+                    sostenido = true;
+                }
+            }
+        } catch (Exception ignored) { }
+    }
+
+    String hzPantalla() {
+        try { return String.format(java.util.Locale.US, "%.0f", getWindowManager().getDefaultDisplay().getRefreshRate()); }
+        catch (Exception e) { return "?"; }
+    }
+
     void pedir60Hz() {
         try {
             Display d = getWindowManager().getDefaultDisplay();
@@ -305,7 +325,7 @@ public class Juego extends Activity {
 
     class Puente {
         @JavascriptInterface public void buscarActualizacion() { Juego.this.buscarActualizacion(); }
-        @JavascriptInterface public String version() { return "app " + BuildConfig.VERSION_CODE + " · juego " + versionJuego(); }
+        @JavascriptInterface public String version() { return "app " + BuildConfig.VERSION_CODE + " · juego " + versionJuego() + " · pantalla " + hzPantalla() + " Hz · sostenido " + (sostenido ? "sí" : "no") + " · modo juego sí"; }
         @JavascriptInterface public String guardarArchivo(String nombre, String texto, String mime) {
             String r = guardar(nombre, texto, mime == null ? "text/plain" : mime);
             ui.post(() -> Toast.makeText(Juego.this, r, Toast.LENGTH_LONG).show());
