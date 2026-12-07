@@ -1,8 +1,7 @@
 apply plugin: 'com.android.application'
 
-// Dirección donde está publicado el juego (GitHub Pages).
-def siteHost = 'fdoahch-glitch.github.io'
-def siteUrl = 'https://fdoahch-glitch.github.io/Dino-run/'
+// APK completo: el juego va dentro (assets/site, lo arma el workflow desde www/) y la app
+// lo abre en Chrome desde un servidor interno en http://localhost:47821/ (rendimiento de Chrome).
 
 android {
     namespace 'cl.atrapacuentos.dinorun'
@@ -12,9 +11,7 @@ android {
         minSdk 23
         targetSdk 37
         versionCode Integer.parseInt(System.getenv('VERSION_CODE') ?: '10')
-        versionName "2.0." + (System.getenv('VERSION_CODE') ?: '10')
-        manifestPlaceholders = [hostName: siteHost, launchUrl: siteUrl]
-        resValue 'string', 'assetStatements', '[{ "relation": ["delegate_permission/common.handle_all_urls"], "target": { "namespace": "web", "site": "' + siteUrl + '" } }]'
+        versionName "3.0." + (System.getenv('VERSION_CODE') ?: '10')
     }
     buildTypes {
         release {
@@ -22,7 +19,6 @@ android {
             minifyEnabled false
         }
     }
-    buildFeatures { resValues true }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17

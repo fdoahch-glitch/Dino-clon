@@ -1,12 +1,12 @@
 name: Compilar APK Android
 
-# La app abre el juego publicado en https://fdoahch-glitch.github.io/ dentro de Chrome
-# a pantalla completa (Trusted Web Activity), con el mismo rendimiento que el navegador.
+# APK completo: el juego (www/) va dentro de la app y se abre en Chrome a pantalla completa
+# desde un servidor interno del celular (mismo rendimiento que el navegador, sin internet).
 
 on:
   push:
     branches: [main]
-    paths: ['app-android/**', '.github/workflows/android-apk.yml']
+    paths: ['app-android/**', 'www/**', 'web-extra/**', '.github/workflows/android-apk.yml']
   workflow_dispatch:
 
 permissions:
@@ -42,6 +42,9 @@ jobs:
               -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           fi
 
+      - name: Meter el juego completo dentro de la app
+        run: mkdir -p app-android/app/src/main/assets/site && python3 web-extra/armar_sitio.py www app-android/app/src/main/assets/site
+
       - name: Compilar APK
         working-directory: app-android
         env:
@@ -51,28 +54,18 @@ jobs:
           ./gradlew assembleRelease --no-daemon --stacktrace
           cp app/build/outputs/apk/release/app-release.apk ../DinoRun.apk
 
-      - name: Huella de la firma y assetlinks.json
-        run: |
-          FP=$(keytool -list -v -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey | grep 'SHA256:' | head -1 | sed 's/.*SHA256: *//')
-          echo "Huella SHA256: $FP"
-          echo "FP=$FP" >> $GITHUB_ENV
-          printf '[{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"cl.atrapacuentos.dinorun","sha256_cert_fingerprints":["%s"]}}]\n' "$FP" > assetlinks.json
-          cat assetlinks.json
-
       - uses: actions/upload-artifact@v4
         with:
           name: DinoRun-apk
-          path: |
-            DinoRun.apk
-            assetlinks.json
+          path: DinoRun.apk
 
       - name: Publicar en Releases
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="build-${{ github.run_number }}"
-          gh release create "$TAG" DinoRun.apk assetlinks.json \
+          gh release create "$TAG" DinoRun.apk \
             --repo "${{ github.repository }}" \
             --title "Dino Run · compilación ${{ github.run_number }}" \
-            --notes "APK de Dino Run. Abre el juego en Chrome a pantalla completa (mismo rendimiento que el navegador). Descarga DinoRun.apk en el celular e instálalo. Huella de firma: ${FP}" \
+            --notes "APK completo de Dino Run: el juego viene dentro y se abre en Chrome a pantalla completa, sin internet. Descarga DinoRun.apk en el celular e instálalo." \
             --latest
