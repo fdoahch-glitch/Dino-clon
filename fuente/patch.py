@@ -204,6 +204,19 @@ rep('localStorage.getItem("dr2GfxVer")!=="5"){localStorage.removeItem("dr2Graphi
 # 38b lienzo del juego opaco: el compositor de Android no mezcla una capa de pantalla completa con la página y puede
 #     mandarlo directo a la pantalla (overlay). La escena siempre dibuja su fondo, así que la imagen no cambia.
 rep('const dr2GL=dr2Canvas.getContext("webgl2",{alpha:true,','const dr2GL=dr2Canvas.getContext("webgl2",{alpha:false,')
+# 39 (7-dic tarde) INICIO CONGELADO ~30 s: la precarga (drPrewarm) subía TODAS las texturas y dibujaba la escena completa de una vez
+#    (con todo visible y sin recorte) en el hilo principal, y prewarm12 compilaba de forma síncrona: los toques quedaban en cola.
+#    Ahora: texturas de a una por turno, shaders con compileAsync (compilación paralela) y un solo dibujo mínimo al final.
+rep('window.drPrewarm=()=>{try{sc.traverse(o=>{if(o.material){for(const m of[].concat(o.material))for(const k of["map","normalMap","emissiveMap","roughnessMap","metalnessMap","aoMap","alphaMap"])if(m[k])try{R.initTexture(m[k])}catch(e){}}})}catch(e){}try{prewarm12()}catch(e){}try{const hid=[],fc=[];sc.traverse(o=>{if(!o.visible){hid.push(o);o.visible=true}if(o.isMesh&&o.frustumCulled){fc.push(o);o.frustumCulled=false}});const rt=new T.WebGLRenderTarget(8,8),prev=R.getRenderTarget();R.setRenderTarget(rt);R.render(sc,cam);R.setRenderTarget(prev);rt.dispose();for(const o of hid)o.visible=false;for(const o of fc)o.frustumCulled=true}catch(e){console.warn("prewarm2",e)}};',
+ 'window.drPrewarmBusy=false;window.drPrewarm=()=>{if(window.drPrewarmBusy)return;window.drPrewarmBusy=true;const t0=performance.now();const q=[];try{const seen=new Set;sc.traverse(o=>{if(o.material){for(const m of[].concat(o.material))for(const k of["map","normalMap","emissiveMap","roughnessMap","metalnessMap","aoMap","alphaMap"])if(m[k]&&!seen.has(m[k])){seen.add(m[k]);q.push(m[k])}}})}catch(e){}'
+ 'const fin=()=>{window.drPrewarmBusy=false;window.drPrewarmMs=Math.round(performance.now()-t0)};'
+ 'const dibujo=()=>{try{if(drRunningNow())return fin();const hid=[],fc=[];sc.traverse(o=>{if(!o.visible){hid.push(o);o.visible=true}if(o.isMesh&&o.frustumCulled){fc.push(o);o.frustumCulled=false}});const rt=new T.WebGLRenderTarget(8,8),prev=R.getRenderTarget();R.setRenderTarget(rt);R.render(sc,cam);R.setRenderTarget(prev);rt.dispose();for(const o of hid)o.visible=false;for(const o of fc)o.frustumCulled=true}catch(e){console.warn("prewarm2",e)}fin()};'
+ 'const shaders=()=>{try{prewarm12()}catch(e){}drCompileChunked().then(()=>setTimeout(dibujo,60))};'
+ 'let i=0;const paso=()=>{const ini=performance.now();while(i<q.length&&performance.now()-ini<4){try{R.initTexture(q[i])}catch(e){}i++}if(i<q.length)setTimeout(paso,16);else setTimeout(shaders,16)};setTimeout(paso,0)};function drRunningNow(){try{return !!(window.drRunning&&window.drRunning())}catch(e){return false}}\nwindow.drCompileChunked=async()=>{const hs=sc.children.slice();for(const ch of hs){try{await R.compileAsync(ch,cam,sc)}catch(e){}await new Promise(r=>setTimeout(r,0))}};')
+# prewarm12: la compilación sincrónica de cada cambio de mundo pasa a compilación paralela
+rep('try{R.compile(sc,cam)}catch(e){}for(const [o,n] of cn)o.count=n;','try{window.drCompileChunked?window.drCompileChunked():R.compile(sc,cam)}catch(e){}for(const [o,n] of cn)o.count=n;')
+# 40 diagnóstico de FPS en el teléfono (botón en Avanzado): mide qué factor limita los cuadros
+rep('window.drQualApply=drQualApply;','window.drQualApply=drQualApply;window.drDQ=DRQ;')
 def _edjs():
     e=open('/tmp/dr/build/editor.js').read()
     if EDITOR: return 'window.DR_EDITOR=1;\n'+e

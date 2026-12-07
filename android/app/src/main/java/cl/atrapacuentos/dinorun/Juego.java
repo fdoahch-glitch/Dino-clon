@@ -145,10 +145,8 @@ public class Juego extends Activity {
         try {
             if (Build.VERSION.SDK_INT >= 24) {
                 android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
-                if (pm != null && pm.isSustainedPerformanceModeSupported()) {
-                    getWindow().setSustainedPerformanceMode(true);
-                    sostenido = true;
-                }
+                // Ya NO se activa el modo sostenido: en muchos teléfonos limita la velocidad máxima de CPU/GPU.
+                sostenido = pm != null && pm.isSustainedPerformanceModeSupported() && false;
             }
         } catch (Exception ignored) { }
         // Android 15+: que el sistema no baje los Hz de la pantalla para ahorrar batería mientras se juega.
