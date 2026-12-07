@@ -314,24 +314,36 @@ window.drGuardarArchivo=function(nombre,texto,mime){mime=mime||"text/plain";
   const q=document.getElementById("drQGroup");q.after(g);
   g.querySelector("#drExpBtn").addEventListener("click",()=>{try{const j=window.drAjustes?window.drAjustes():{};const d=new Date(),f="dinorun-ajustes-"+d.getFullYear()+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0")+"-"+String(d.getHours()).padStart(2,"0")+String(d.getMinutes()).padStart(2,"0")+".json";window.drGuardarArchivo(f,JSON.stringify(j,null,1),"application/json")}catch(e){console.warn(e)}});
   /* 🔬 diagnóstico: prueba 6 combinaciones durante ~30 s y dice qué limita los FPS en ESTE teléfono */
-  const dg=document.createElement("div");dg.className="dr2Group";dg.id="drDiagRow";dg.innerHTML='<h3>Diagnóstico de FPS</h3><span class="dr2Sub">Con una carrera o pausa abierta, pruebas rápidas (~30 s) que cambian la calidad un momento y la dejan como estaba. Guarda un archivo para enviarlo.</span><button type="button" id="drDiagBtn">🔬 Diagnóstico de FPS</button><pre id="drDiagOut" style="white-space:pre-wrap;font-size:11px;color:#fff;margin:6px 0 0"></pre>';g.after(dg);
+  const dg=document.createElement("div");dg.className="dr2Group";dg.id="drDiagRow";dg.innerHTML='<h3>Diagnóstico de FPS</h3><span class="dr2Sub">Con una carrera en marcha: cierra este menú y, mientras juegas, prueba 5 combinaciones (~1,5 min) y luego deja todo como estaba. Guarda un archivo para enviarlo.</span><button type="button" id="drDiagBtn">🔬 Diagnóstico de FPS</button><pre id="drDiagOut" style="white-space:pre-wrap;font-size:11px;color:#fff;margin:6px 0 0"></pre>';g.after(dg);
   const bt=dg.querySelector("#drDiagBtn"),out=dg.querySelector("#drDiagOut");let busy=false;
-  bt.addEventListener("click",async()=>{if(busy)return;const G=window.drGet&&window.drGet();if(!G||!window.drDQ||!window.dr2GetPerfStats){out.textContent="No disponible.";return}
-   if(G.state==="home"||document.body.classList.contains("drHomeOn")){out.textContent="Primero empieza una carrera (o pausa una) y vuelve aquí.";return}
-   busy=true;bt.disabled=true;const orig=window.drQualName||"alto",D=window.drDQ,base=D[orig]||D.alto,fx=window.drFx,post0=fx.post;const rows=[];
+  bt.addEventListener("click",async()=>{if(busy)return;const G0=window.drGet&&window.drGet();if(!G0||!window.drDQ||!window.dr2GetPerfStats){out.textContent="No disponible.";return}
+   busy=true;bt.disabled=true;
+   /* cerrar el engranaje y medir mientras se juega (el juego no dibuja si un menú tapa la pantalla) */
+   try{const gear=document.getElementById("dr2Gear"),pn=document.getElementById("dr2Settings");if(pn&&!pn.hidden&&gear)gear.click()}catch(e){}
+   if(!window.__drPC){window.__drPC=window.drPerfCovered;window.drPerfCovered=function(p){return window.drDiagOn?false:(window.__drPC?window.__drPC(p):false)}}
+   let hud=document.getElementById("drDiagHud");if(!hud){hud=document.createElement("div");hud.id="drDiagHud";hud.style.cssText="position:fixed;left:50%;top:max(70px,env(safe-area-inset-top));transform:translateX(-50%);z-index:99999;background:#000c;color:#ffe9a8;font:800 13px/1.35 sans-serif;padding:8px 12px;border:2px solid #f0c34a;border-radius:12px;max-width:92vw;text-align:center;pointer-events:none;white-space:pre-line";document.body.appendChild(hud)}
+   const say=t=>{hud.textContent=t;hud.style.display="block"};
    const wait=ms=>new Promise(r=>setTimeout(r,ms));
-   const medir=async()=>{await wait(1500);const v=[];for(let i=0;i<6;i++){await wait(500);v.push(window.dr2GetPerfStats().fps)}const a=Math.round(v.reduce((p,c)=>p+c,0)/v.length);return a+" FPS (mín "+Math.min(...v)+")"};
-   const fase=async(n,pr,ms,post)=>{out.textContent=rows.join("\n")+"\nProbando: "+n+"…";D.diag={...base,pr,ms};fx.post=post;window.drQualApply("diag",true);rows.push(n+": "+await medir());out.textContent=rows.join("\n")};
-   try{await fase("A actual ("+orig+" "+base.pr+"×, MSAA "+base.ms+", post sí)",base.pr,base.ms,true);
+   const orig=window.drQualName||"alto",D=window.drDQ,base=D[orig]||D.alto,fx=window.drFx,post0=fx.post,rows=[];
+   const jugando=()=>{const G=window.drGet();return G.state==="play"&&!document.body.classList.contains("drHomeOn")};
+   try{
+    for(let i=5;i>0;i--){say("🔬 Diagnóstico de FPS\nJuega normal (mejor contra el jefe). Empieza en "+i+" s");await wait(1000)}
+    if(!jugando()){say("🔬 No hay carrera en marcha.\nEmpieza una carrera y vuelve a pulsar el botón.");await wait(5000);throw new Error("sin carrera")}
+    window.drDiagOn=true;
+    const medir=async(n)=>{await wait(2000);const v=[];for(let i=0;i<12;i++){say("🔬 "+n+" ("+(i+1)+"/12)");await wait(500);v.push(window.dr2GetPerfStats().fps)}const a=Math.round(v.reduce((p,c)=>p+c,0)/v.length);return a+" FPS (mín "+Math.min(...v)+")"};
+    const fase=async(n,pr,ms,post)=>{D.diag={...base,pr,ms};fx.post=post;window.drQualApply("diag",true);rows.push(n+": "+await medir(n))};
+    await fase("A actual ("+orig+" "+base.pr+"×, MSAA "+base.ms+", post sí)",base.pr,base.ms,true);
     await fase("B sin postproceso (bloom)",base.pr,base.ms,false);
     await fase("C sin suavizado MSAA",base.pr,0,true);
     await fase("D resolución 1,0×",1,base.ms,true);
-    await fase("E resolución 1,0× + sin MSAA + sin post",1,0,false);}
-   catch(e){rows.push("error: "+e)}
-   fx.post=post0;window.drQualApply(orig,true);
-   const st=window.drHz?(" · pantalla "+drHz.raw+" Hz · bloqueos "+drHz.lt):"";let ver="";try{ver=window.DinoAndroid?DinoAndroid.version():"navegador"}catch(e){}
-   const txt="DIAGNÓSTICO DE FPS · DINO RUN\n"+new Date().toLocaleString("es-CL")+"\n"+ver+st+"\nDispositivo: "+navigator.userAgent+"\nPantalla: "+innerWidth+"x"+innerHeight+" @"+devicePixelRatio+"\n\n"+rows.join("\n")+"\n";
-   out.textContent=rows.join("\n")+"\n\n"+(()=>{try{return window.drGuardarArchivo("diagnostico-fps-"+Date.now()+".txt",txt,"text/plain")||""}catch(e){return""}})();busy=false;bt.disabled=false});
+    await fase("E resolución 1,0× + sin MSAA + sin post",1,0,false);
+   }catch(e){if(e.message!=="sin carrera")rows.push("error: "+e)}
+   window.drDiagOn=false;fx.post=post0;try{window.drQualApply(orig,true)}catch(e){}
+   if(rows.length){const st=window.drHz?(" · pantalla "+drHz.raw+" Hz · bloqueos "+drHz.lt):"";let ver="";try{ver=window.DinoAndroid?DinoAndroid.version():"navegador"}catch(e){}
+    const txt="DIAGNÓSTICO DE FPS · DINO RUN\n"+new Date().toLocaleString("es-CL")+"\n"+ver+st+"\nDispositivo: "+navigator.userAgent+"\nPantalla: "+innerWidth+"x"+innerHeight+" @"+devicePixelRatio+"\nMundo "+((window.drGet().WIN|0)+1)+(window.drBossAPI&&window.drBossAPI.dist?" · "+Math.round(window.drBossAPI.dist())+" m":"")+"\n\n"+rows.join("\n")+"\n";
+    let r="";try{r=window.drGuardarArchivo("diagnostico-fps-"+Date.now()+".txt",txt,"text/plain")||""}catch(e){}
+    say("✅ Diagnóstico listo\n"+rows.join("\n")+"\n"+r);out.textContent=rows.join("\n")+"\n"+r;await wait(20000)}
+   hud.style.display="none";busy=false;bt.disabled=false});
   const mv=setInterval(()=>{const P=document.getElementById("drTestPanel");if(!P)return;clearInterval(mv);P.classList.add("dr2Group");g.after(P)},300);setTimeout(()=>clearInterval(mv),20000)},300)})();
 /* ===== v37: en la pausa se ocultan HUD, botones y contadores ===== */
 (function(){let on=false,hid=[];setInterval(()=>{const pz=document.getElementById("pz");const want=!!pz&&!pz.hidden&&!pz.classList.contains("cd");if(want===on)return;on=want;
