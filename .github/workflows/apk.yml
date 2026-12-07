@@ -16,8 +16,14 @@ permissions:
 jobs:
   apk:
     runs-on: ubuntu-latest
+    env:
+      # número de versión: sigue después de las compilaciones antiguas (build-17) para instalar encima
+      NUM: ${{ github.run_number }}
     steps:
       - uses: actions/checkout@v4
+
+      - name: Número de versión
+        run: echo "VER=$(( NUM + 100 ))" >> $GITHUB_ENV
 
       - uses: actions/setup-java@v4
         with:
@@ -47,7 +53,7 @@ jobs:
         run: |
           S=android/app/src/main/assets/site
           rm -rf "$S" && mkdir -p "$S" && cp -r www/. "$S/"
-          echo "{\"build\":${{ github.run_number }}}" > "$S/version.json"
+          echo "{\"build\":$VER}" > "$S/version.json"
           cp "$S/version.json" version.json
           (cd "$S" && zip -qr -9 ../../../../../../sitio.zip .)
           ls -l sitio.zip version.json
@@ -55,7 +61,7 @@ jobs:
       - name: Compilar APK
         working-directory: android
         env:
-          VERSION_CODE: ${{ github.run_number }}
+          VERSION_CODE: ${{ env.VER }}
         run: |
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon --stacktrace
@@ -70,9 +76,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="build-${{ github.run_number }}"
+          TAG="build-$VER"
           gh release create "$TAG" DinoRun.apk sitio.zip version.json \
             --repo "${{ github.repository }}" \
-            --title "Dino Run · versión ${{ github.run_number }}" \
+            --title "Dino Run · versión $VER" \
             --notes "App Android nativa de Dino Run (pantalla completa, sin Chrome). Instala DinoRun.apk una vez; después usa el botón ⟳ Actualización dentro del juego." \
             --latest
