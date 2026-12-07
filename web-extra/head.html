@@ -1,5 +1,0 @@
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#000000"><link rel="icon" href="icon-192.png">
-<script>if("serviceWorker"in navigator)addEventListener("load",function(){navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(function(r){r.update()})});
-/* Pantalla completa: con el primer toque (y cada vez que se salga) el juego tapa la barra del navegador. */
-(function(){var d=document;function fs(){if(d.fullscreenElement||d.webkitFullscreenElement)return;var e=d.documentElement,f=e.requestFullscreen||e.webkitRequestFullscreen;if(!f)return;try{var p=f.call(e,{navigationUI:"hide"});if(p&&p.catch)p.catch(function(){})}catch(_){}}
-["pointerdown","touchend","click","keydown"].forEach(function(t){addEventListener(t,fs,{capture:true,passive:true})});})();</script>

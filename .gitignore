@@ -2,4 +2,8 @@ node_modules/
 *.apk
 *.aab
 .DS_Store
-app-android/app/src/main/assets/
+sitio.zip
+android/app/src/main/assets/
+android/.gradle/
+android/build/
+android/app/build/

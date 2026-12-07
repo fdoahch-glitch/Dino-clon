@@ -1,0 +1,315 @@
+package cl.atrapacuentos.dinorun;
+
+import android.app.Activity;
+import android.content.ContentValues;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Environment;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.MediaStore;
+import android.view.Display;
+import android.view.View;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
+import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
+import android.webkit.RenderProcessGoneDetail;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.Toast;
+
+import androidx.webkit.WebViewAssetLoader;
+
+import org.json.JSONObject;
+
+import java.io.BufferedInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
+
+/**
+ * Dino Run como app nativa: un WebView propio a pantalla completa (sin Chrome, sin barras),
+ * pantalla a 60 Hz y el juego servido desde la propia app (https://appassets.androidplatform.net).
+ * - /assets/site/  = juego que viene dentro del APK
+ * - /upd/          = juego actualizado con el botón "Actualización" (files/sitio)
+ */
+public class Juego extends Activity {
+
+    static final String HOST = "appassets.androidplatform.net";
+    static final String REPO = "https://github.com/fdoahch-glitch/Dino-run/releases";
+
+    WebView web;
+    WebViewAssetLoader cargador;
+    final Handler ui = new Handler(Looper.getMainLooper());
+    volatile boolean actualizando = false;
+
+    File carpetaSitio() { return new File(getFilesDir(), "sitio"); }
+
+    int versionDescargada() {
+        try {
+            File f = new File(carpetaSitio(), "version.json");
+            if (!f.exists() || !new File(carpetaSitio(), "index.html").exists()) return 0;
+            byte[] b = new byte[(int) f.length()];
+            try (InputStream in = new java.io.FileInputStream(f)) { in.read(b); }
+            return new JSONObject(new String(b, StandardCharsets.UTF_8)).optInt("build", 0);
+        } catch (Exception e) { return 0; }
+    }
+
+    int versionJuego() { return Math.max(BuildConfig.VERSION_CODE, versionDescargada()); }
+
+    String urlInicio() {
+        return versionDescargada() > BuildConfig.VERSION_CODE
+                ? "https://" + HOST + "/upd/index.html"
+                : "https://" + HOST + "/assets/site/index.html";
+    }
+
+    @Override
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON | WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        if (Build.VERSION.SDK_INT >= 28) {
+            WindowManager.LayoutParams lp = getWindow().getAttributes();
+            lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            getWindow().setAttributes(lp);
+        }
+        pedir60Hz();
+
+        carpetaSitio().mkdirs();
+        cargador = new WebViewAssetLoader.Builder()
+                .setDomain(HOST)
+                .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
+                .addPathHandler("/upd/", new WebViewAssetLoader.InternalStoragePathHandler(this, carpetaSitio()))
+                .build();
+
+        web = new WebView(this);
+        web.setBackgroundColor(0xFF000000);
+        web.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+        if (Build.VERSION.SDK_INT >= 26) web.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false);
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setDatabaseEnabled(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        s.setTextZoom(100);
+        s.setSupportZoom(false);
+        s.setAllowFileAccess(false);
+        s.setCacheMode(WebSettings.LOAD_NO_CACHE);
+        web.setVerticalScrollBarEnabled(false);
+        web.setHorizontalScrollBarEnabled(false);
+        web.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        web.setWebChromeClient(new WebChromeClient());
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
+                return cargador.shouldInterceptRequest(r.getUrl());
+            }
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                return !HOST.equals(r.getUrl().getHost());
+            }
+            @Override
+            public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
+                recreate();
+                return true;
+            }
+        });
+        web.addJavascriptInterface(new Puente(), "DinoAndroid");
+        setContentView(web);
+        ocultarBarras();
+        web.loadUrl(urlInicio());
+
+        if (Build.VERSION.SDK_INT >= 33) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::atras);
+        }
+    }
+
+    /** Pide a la pantalla 60 Hz (en celulares de 90/120 Hz el juego queda parejo a 60 FPS). */
+    void pedir60Hz() {
+        try {
+            Display d = getWindowManager().getDefaultDisplay();
+            Display.Mode act = d.getMode(), mejor = null;
+            for (Display.Mode m : d.getSupportedModes()) {
+                if (m.getPhysicalWidth() == act.getPhysicalWidth() && m.getPhysicalHeight() == act.getPhysicalHeight()
+                        && Math.abs(m.getRefreshRate() - 60f) < 1.5f) mejor = m;
+            }
+            if (mejor != null) {
+                WindowManager.LayoutParams lp = getWindow().getAttributes();
+                lp.preferredDisplayModeId = mejor.getModeId();
+                lp.preferredRefreshRate = mejor.getRefreshRate();
+                getWindow().setAttributes(lp);
+            }
+        } catch (Exception ignored) { }
+    }
+
+    @SuppressWarnings("deprecation")
+    void ocultarBarras() {
+        if (Build.VERSION.SDK_INT >= 30) {
+            getWindow().setDecorFitsSystemWindows(false);
+            WindowInsetsController c = getWindow().getInsetsController();
+            if (c != null) {
+                c.hide(WindowInsets.Type.systemBars());
+                c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            }
+        } else {
+            getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                    | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                    | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+        }
+    }
+
+    @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) { ocultarBarras(); pedir60Hz(); } }
+    @Override protected void onResume() { super.onResume(); if (web != null) web.onResume(); ocultarBarras(); }
+    @Override protected void onPause() {
+        if (web != null) { web.evaluateJavascript("(function(){try{if(window.drRunning&&drRunning()&&window.drAtras)drAtras()}catch(e){}})()", null); web.onPause(); }
+        super.onPause();
+    }
+
+    void atras() {
+        web.evaluateJavascript("(function(){try{return !!(window.drAtras&&drAtras())}catch(e){return false}})()", v -> {
+            if (!"true".equals(v)) moveTaskToBack(true);
+        });
+    }
+
+    @SuppressWarnings("deprecation")
+    @Override public void onBackPressed() { atras(); }
+
+    void avisarJuego(String estado, String extra) {
+        ui.post(() -> {
+            if (web != null) web.evaluateJavascript("window.drUpdEstado&&drUpdEstado({estado:'" + estado + "'" + extra + "})", null);
+        });
+    }
+
+    /* ---------------- Actualización desde GitHub ---------------- */
+    void buscarActualizacion() {
+        if (actualizando) return;
+        actualizando = true;
+        new Thread(() -> {
+            File tmp = new File(getFilesDir(), "sitio_nuevo"), zip = new File(getCacheDir(), "sitio.zip");
+            try {
+                JSONObject v = new JSONObject(new String(bajar(REPO + "/latest/download/version.json"), StandardCharsets.UTF_8));
+                int nueva = v.optInt("build", 0);
+                if (nueva <= versionJuego()) { avisarJuego("al-dia", ",version:" + versionJuego()); return; }
+                HttpURLConnection c = abrir(REPO + "/download/build-" + nueva + "/sitio.zip");
+                long total = c.getContentLength(), leido = 0; int ultimo = -1;
+                try (InputStream in = new BufferedInputStream(c.getInputStream()); OutputStream out = new FileOutputStream(zip)) {
+                    byte[] buf = new byte[1 << 16]; int n;
+                    while ((n = in.read(buf)) > 0) {
+                        out.write(buf, 0, n); leido += n;
+                        int pct = total > 0 ? (int) (leido * 100 / total) : 0;
+                        if (pct != ultimo) { ultimo = pct; avisarJuego("descargando", ",pct:" + pct); }
+                    }
+                }
+                if (total > 0 && leido != total) throw new Exception("descarga incompleta");
+                avisarJuego("instalando", "");
+                borrar(tmp); tmp.mkdirs();
+                String base = tmp.getCanonicalPath() + File.separator;
+                try (ZipInputStream z = new ZipInputStream(new BufferedInputStream(new java.io.FileInputStream(zip)))) {
+                    ZipEntry e; byte[] buf = new byte[1 << 16];
+                    while ((e = z.getNextEntry()) != null) {
+                        File f = new File(tmp, e.getName());
+                        if (!f.getCanonicalPath().startsWith(base)) throw new Exception("zip inválido");
+                        if (e.isDirectory()) { f.mkdirs(); continue; }
+                        f.getParentFile().mkdirs();
+                        try (OutputStream out = new FileOutputStream(f)) { int n; while ((n = z.read(buf)) > 0) out.write(buf, 0, n); }
+                    }
+                }
+                if (!new File(tmp, "index.html").exists()) throw new Exception("paquete sin juego");
+                try (OutputStream out = new FileOutputStream(new File(tmp, "version.json"))) {
+                    out.write(("{\"build\":" + nueva + "}").getBytes(StandardCharsets.UTF_8));
+                }
+                File viejo = new File(getFilesDir(), "sitio_viejo");
+                borrar(viejo);
+                carpetaSitio().renameTo(viejo);
+                if (!tmp.renameTo(carpetaSitio())) throw new Exception("no se pudo instalar");
+                borrar(viejo);
+                avisarJuego("listo", ",version:" + nueva);
+                ui.postDelayed(() -> { web.clearCache(true); web.loadUrl(urlInicio()); }, 1200);
+            } catch (Exception e) {
+                String m = String.valueOf(e.getMessage()).replace("'", " ").replace("\\", " ");
+                avisarJuego("error", ",msg:'" + m + "'");
+            } finally {
+                zip.delete();
+                actualizando = false;
+            }
+        }).start();
+    }
+
+    static HttpURLConnection abrir(String url) throws Exception {
+        for (int i = 0; i < 6; i++) {
+            HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+            c.setInstanceFollowRedirects(false);
+            c.setConnectTimeout(15000);
+            c.setReadTimeout(30000);
+            c.setRequestProperty("User-Agent", "DinoRun-App");
+            int code = c.getResponseCode();
+            if (code >= 300 && code < 400) { url = new URL(new URL(url), c.getHeaderField("Location")).toString(); c.disconnect(); continue; }
+            if (code != 200) throw new Exception("GitHub respondió " + code);
+            return c;
+        }
+        throw new Exception("demasiadas redirecciones");
+    }
+
+    static byte[] bajar(String url) throws Exception {
+        HttpURLConnection c = abrir(url);
+        try (InputStream in = c.getInputStream(); ByteArrayOutputStream o = new ByteArrayOutputStream()) {
+            byte[] buf = new byte[8192]; int n;
+            while ((n = in.read(buf)) > 0) o.write(buf, 0, n);
+            return o.toByteArray();
+        }
+    }
+
+    static void borrar(File f) {
+        if (f == null || !f.exists()) return;
+        File[] h = f.listFiles();
+        if (h != null) for (File x : h) borrar(x);
+        f.delete();
+    }
+
+    /* ---------------- Guardar archivos (informe 📊, ajustes) en Descargas ---------------- */
+    String guardar(String nombre, String texto, String mime) {
+        try {
+            byte[] datos = texto.getBytes(StandardCharsets.UTF_8);
+            if (Build.VERSION.SDK_INT >= 29) {
+                ContentValues cv = new ContentValues();
+                cv.put(MediaStore.MediaColumns.DISPLAY_NAME, nombre);
+                cv.put(MediaStore.MediaColumns.MIME_TYPE, mime);
+                cv.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/DinoRun");
+                Uri u = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
+                try (OutputStream o = getContentResolver().openOutputStream(u)) { o.write(datos); }
+                return "Guardado en Descargas/DinoRun/" + nombre;
+            } else {
+                File d = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+                File f = new File(d, nombre);
+                try (OutputStream o = new FileOutputStream(f)) { o.write(datos); }
+                return "Guardado en " + f.getAbsolutePath();
+            }
+        } catch (Exception e) {
+            return "No se pudo guardar: " + e.getMessage();
+        }
+    }
+
+    class Puente {
+        @JavascriptInterface public void buscarActualizacion() { Juego.this.buscarActualizacion(); }
+        @JavascriptInterface public String version() { return "app " + BuildConfig.VERSION_CODE + " · juego " + versionJuego(); }
+        @JavascriptInterface public String guardarArchivo(String nombre, String texto, String mime) {
+            String r = guardar(nombre, texto, mime == null ? "text/plain" : mime);
+            ui.post(() -> Toast.makeText(Juego.this, r, Toast.LENGTH_LONG).show());
+            return r;
+        }
+    }
+}

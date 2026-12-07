@@ -174,6 +174,26 @@ rep('function size(){const w=innerWidth,h=innerHeight;','function size(){const w
 rep('R.setPixelRatio(dr2DisplayPR);R.setSize(w,h,false);','{const _k=w+"x"+h+"@"+dr2DisplayPR;if(size._k!==_k){size._k=_k;R.setPixelRatio(dr2DisplayPR);R.setSize(w,h,false)}}')
 rep('const _swC=setWorld;setWorld=function(i){_swC(i);','const _swC=setWorld;setWorld=function(i){_swC(i);setTimeout(()=>{try{window.drPrewarm&&window.drPrewarm()}catch(e){}},150);')
 rep('setInterval(function(){if(raf||!navigator.getGamepads)return;','setInterval(function(){if(raf||!navigator.getGamepads||(window.drRunning&&window.drRunning()))return;')
+# 37 calidad a 60 FPS (informe aprobado 7-dic): Bajo 1,5 · Medio 1,75 · Alto 2,0, sin resolución automática, MSAA 4×, anisotropía máxima,
+#    árboles lejanos a 80 m, engranaje con Avanzado + Exportar, Actualización (app Android)
+rep('const dr2DprCap=dr2DeviceTier==="entrada"?1:dr2DeviceTier==="medio"?1.25:1.5;const dr2DisplayPR=Math.min(devicePixelRatio||1,dr2DprCap);',
+ 'const drQ0=(()=>{try{return localStorage.getItem("drQual")||"alto"}catch(e){return"alto"}})();const DRQPR={bajo:1.5,medio:1.75,alto:2};const dr2DprCap=DRQPR[drQ0]||2;let dr2DisplayPR=Math.min(devicePixelRatio||1,dr2DprCap);window.drSetPR=v=>{dr2DisplayPR=Math.min(devicePixelRatio||1,v)};')
+rep('const dr2MSAA=(()=>{try{return dr2DeviceTier==="entrada"?0:Math.min(2,dr2GL.getParameter(dr2GL.MAX_SAMPLES)||0)}catch(e){return 0}})();',
+ 'const dr2MSAA=(()=>{try{return Math.min(drQ0==="bajo"?2:4,dr2GL.getParameter(dr2GL.MAX_SAMPLES)||0)}catch(e){return 0}})();')
+rep('const DRQ={bajo:{res:.67,sh:false,an:false,dn:.5},medio:{res:.9,sh:false,an:true,dn:.8},alto:{res:1,sh:true,an:true,dn:1}};',
+ 'const DRQ={bajo:{res:1,sh:false,an:true,dn:.7,pr:1.5,ms:2},medio:{res:1,sh:false,an:true,dn:.85,pr:1.75,ms:4},alto:{res:1,sh:true,an:true,dn:1,pr:2,ms:4}};')
+rep('dr2Cfg={...dr2Cfg,resolution:q.res,dynamic:l==="alto",shadows:q.sh,aniso:q.an};',
+ 'try{window.drSetPR&&window.drSetPR(q.pr);const ms=Math.min(q.ms,dr2MaxSamples||0);if(dr2UpscaleTarget&&dr2UpscaleTarget.samples!==ms){dr2UpscaleTarget.samples=ms;dr2UpscaleTarget.dispose()}}catch(e){}dr2Cfg={...dr2Cfg,resolution:1,minResolution:1,renderScale:1,dynamic:false,shadows:q.sh,aniso:true};')
+rep('function dr2Apply(resetResolution=true){','function dr2Apply(resetResolution=true){dr2Cfg.dynamic=false;dr2Cfg.resolution=1;dr2Cfg.minResolution=1;')
+rep('localStorage.getItem("dr2GfxVer")!=="4"){localStorage.removeItem("dr2GraphicsSettings");localStorage.setItem("dr2GfxVer","4")',
+ 'localStorage.getItem("dr2GfxVer")!=="5"){localStorage.removeItem("dr2GraphicsSettings");localStorage.setItem("dr2GfxVer","5")')
+rep('maxA=Math.min(R.capabilities.getMaxAnisotropy(),(typeof dr2DeviceTier!=="undefined"&&dr2DeviceTier==="entrada")?4:8)','maxA=Math.min(16,R.capabilities.getMaxAnisotropy())')
+rep('const FAR=58,','const FAR=80,')
+rep('window.drPace=()=>{const H=hz12();','window.drPace=()=>{return 0;const H=hz12();')
+rep('fx:true,postOk:false},dxCfg,{postOk:false});','fx:true,postOk:false},dxCfg,{post:true,postOk:false});')
+rep('<div class="dr2Group"><h3>Calidad visual</h3>','<div class="dr2Group" id="drQGroup"><h3>Calidad visual</h3>')
+rep('<span class="dr2Sub" id="drQSub">Alto: sombras y máxima nitidez. Medio: equilibrado. Bajo: más fluido en celulares lentos.</span>',
+ '<span class="dr2Sub" id="drQSub">Siempre 60 FPS. Alto: máxima nitidez (2,0×). Medio: 1,75×. Bajo: 1,5×, nítido y más liviano.</span><div id="drAdvRow" style="display:flex;gap:8px;margin-top:10px"><button type="button" id="drAdvBtn">🔧 Avanzado</button><button type="button" id="drUpdBtn2" hidden>⟳ Actualización</button></div>')
 def _edjs():
     e=open('/tmp/dr/build/editor.js').read()
     if EDITOR: return 'window.DR_EDITOR=1;\n'+e

@@ -18,10 +18,16 @@ const nm=new WeakMap;
 function nombre(f,pre){if(!f)return pre+"?";let n=nm.get(f);if(n)return n;n=f.name;if(!n){try{n=String(f).slice(0,70).replace(/\s+/g," ")}catch(e){n="anónima"}}n=pre+n;nm.set(f,n);return n}
 /* ---- bucles de animación ---- */
 const rAF0=window.requestAnimationFrame.bind(window);
-window.requestAnimationFrame=function(cb){return rAF0(function(ts){
+/* tope fijo de 60 FPS: en pantallas de 90/120 Hz se saltan cuadros de forma pareja (la app Android además pide 60 Hz) */
+const CAP=1000/60;let capT=-1,capTs=-1,capOk=true;
+function capDecide(ts){if(ts===capTs)return capOk;capTs=ts;if(capT<0||ts-capT>CAP*2){capT=ts;capOk=true;return true}if(ts>=capT+CAP-4){capT+=CAP;capOk=true}else capOk=false;return capOk}
+const cAF0=window.cancelAnimationFrame.bind(window),IDS=new Map;let idN=0;
+window.cancelAnimationFrame=function(id){const n=IDS.get(id);if(n!==undefined){IDS.delete(id);cAF0(n)}else cAF0(id)};
+window.requestAnimationFrame=function(cb){const id=++idN;const run=function(ts){if(!capDecide(ts)){IDS.set(id,rAF0(run));return}IDS.delete(id);return inner(cb,ts)};IDS.set(id,rAF0(run));return id};
+function inner(cb,ts){{
  if(ts!==M.lastTs){const w=now();if(M.on&&M.lastW&&w-M.lastW>M.umbral)cerrar(w-M.lastW,M.lastW,w);M.cur=nuevo();M.lastTs=ts;M.lastW=w;M.frameN++;
   try{const R=window.drR;if(R&&R.info&&R.info.programs){const n=R.info.programs.length;if(n>M.progs&&M.progs){const nu=R.info.programs.slice(M.progs).map(p=>p.name||p.cacheKey&&String(p.cacheKey).slice(0,40)||"?");ev("shader nuevo: "+nu.join(", "));M.cur.progNew=nu}M.progs=n}}catch(e){}}
- if(!M.on)return cb(ts);const t=now();try{return cb(ts)}finally{const d=now()-t;if(d>1)add(nombre(cb,"animación: "),d)}})};
+ if(!M.on)return cb(ts);const t=now();try{return cb(ts)}finally{const d=now()-t;if(d>1)add(nombre(cb,"animación: "),d)}}}
 /* ---- temporizadores ---- */
 for(const k of["setTimeout","setInterval"]){const o=window[k].bind(window);window[k]=function(f,ms,...a){if(typeof f!=="function")return o(f,ms,...a);return o(function(){if(!M.on)return f.apply(this,arguments);const t=now();try{return f.apply(this,arguments)}finally{const d=now()-t;if(d>1)add(nombre(f,(k==="setInterval"?"intervalo ":"temporizador ")+(ms|0)+"ms: "),d)}},ms,...a)}}
 /* ---- WebGL: texturas, búferes, shaders ---- */

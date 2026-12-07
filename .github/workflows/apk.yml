@@ -1,12 +1,13 @@
-name: Compilar APK Android
+name: Compilar app Android
 
-# APK completo: el juego (www/) va dentro de la app y se abre en Chrome a pantalla completa
-# desde un servidor interno del celular (mismo rendimiento que el navegador, sin internet).
+# App nativa de Dino Run: el juego (www/) va dentro del APK y se abre en un WebView propio a
+# pantalla completa. Cada compilación publica también sitio.zip + version.json para que el botón
+# "Actualización" de la app baje el juego nuevo sin reinstalar.
 
 on:
   push:
     branches: [main]
-    paths: ['app-android/**', 'www/**', 'web-extra/**', '.github/workflows/android-apk.yml']
+    paths: ['android/**', 'www/**', '.github/workflows/apk.yml']
   workflow_dispatch:
 
 permissions:
@@ -28,7 +29,7 @@ jobs:
         with:
           packages: platform-tools
 
-      - name: Clave de firma estable (para poder actualizar sin desinstalar)
+      - name: Clave de firma estable (para instalar encima sin desinstalar)
         uses: actions/cache@v4
         with:
           path: ~/.android/debug.keystore
@@ -42,11 +43,17 @@ jobs:
               -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           fi
 
-      - name: Meter el juego completo dentro de la app
-        run: mkdir -p app-android/app/src/main/assets/site && python3 web-extra/armar_sitio.py www app-android/app/src/main/assets/site
+      - name: Meter el juego dentro de la app y armar el paquete de actualización
+        run: |
+          S=android/app/src/main/assets/site
+          rm -rf "$S" && mkdir -p "$S" && cp -r www/. "$S/"
+          echo "{\"build\":${{ github.run_number }}}" > "$S/version.json"
+          cp "$S/version.json" version.json
+          (cd "$S" && zip -qr -9 ../../../../../../sitio.zip .)
+          ls -l sitio.zip version.json
 
       - name: Compilar APK
-        working-directory: app-android
+        working-directory: android
         env:
           VERSION_CODE: ${{ github.run_number }}
         run: |
@@ -59,13 +66,13 @@ jobs:
           name: DinoRun-apk
           path: DinoRun.apk
 
-      - name: Publicar en Releases
+      - name: Publicar en Releases (APK + actualización del juego)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="build-${{ github.run_number }}"
-          gh release create "$TAG" DinoRun.apk \
+          gh release create "$TAG" DinoRun.apk sitio.zip version.json \
             --repo "${{ github.repository }}" \
-            --title "Dino Run · compilación ${{ github.run_number }}" \
-            --notes "APK completo de Dino Run: el juego viene dentro y se abre en Chrome a pantalla completa, sin internet. Descarga DinoRun.apk en el celular e instálalo." \
+            --title "Dino Run · versión ${{ github.run_number }}" \
+            --notes "App Android nativa de Dino Run (pantalla completa, sin Chrome). Instala DinoRun.apk una vez; después usa el botón ⟳ Actualización dentro del juego." \
             --latest

@@ -1,7 +1,8 @@
 apply plugin: 'com.android.application'
 
-// APK completo: el juego va dentro (assets/site, lo arma el workflow desde www/) y la app
-// lo abre en Chrome desde un servidor interno en http://localhost:47821/ (rendimiento de Chrome).
+// App nativa de Dino Run: el juego (www/) va dentro de la app en assets/site y se muestra en un
+// WebView propio a pantalla completa (sin Chrome ni barras). El botón "Actualización" del juego
+// baja la última versión publicada en GitHub (sitio.zip) y la usa sin reinstalar.
 
 android {
     namespace 'cl.atrapacuentos.dinorun'
@@ -11,8 +12,9 @@ android {
         minSdk 23
         targetSdk 37
         versionCode Integer.parseInt(System.getenv('VERSION_CODE') ?: '10')
-        versionName "3.0." + (System.getenv('VERSION_CODE') ?: '10')
+        versionName "4.0." + (System.getenv('VERSION_CODE') ?: '10')
     }
+    buildFeatures { buildConfig true }
     buildTypes {
         release {
             signingConfig signingConfigs.debug
@@ -26,5 +28,5 @@ android {
 }
 
 dependencies {
-    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.6.2'
+    implementation 'androidx.webkit:webkit:1.12.1'
 }
