@@ -101,7 +101,7 @@ function applyModels(){const d=E().dinos||{};for(const i in d){const id=d[i]&&d[
 
 /* aplicar todo al arrancar y periódicamente (pantallas que se crean tarde) */
 let started=false;AS().ready.then(()=>{started=true;applyScreens();applyShopTiles();setTimeout(applyModels,1500)});
-setInterval(()=>{if(started){applyScreens();applyShopTiles()}},1500);addEventListener("resize",()=>started&&applyScreens());
+setInterval(()=>{if(started&&!(window.drRunning&&window.drRunning())){applyScreens();applyShopTiles()}},1500);addEventListener("resize",()=>started&&applyScreens());
 
 /* ---------- INTERFAZ ---------- */
 const css=document.createElement("style");css.textContent=`

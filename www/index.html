@@ -107,6 +107,7 @@ try{if(localStorage.getItem("drQualAuto")==="1"){localStorage.removeItem("drQual
    subidas de texturas y búferes a la GPU, compilación de shaders, dibujo de canvas, lectura de modelos,
    guardado en memoria del teléfono, imágenes y sonidos cargados, cambios en pantalla (DOM),
    objetos que aparecen en la pista y los "cuadros largos" que reporta Chrome (con archivo y función). */
+window.drRunning=function(){try{const g=window.drGameState&&window.drGameState();return!!g&&g.state==="play"&&!g.paused&&!g.inMenu}catch(e){return false}};
 (function(){
 const now=()=>performance.now();
 const M={on:false,umbral:100,cur:null,lastTs:0,frz:[],loaf:[],ev:[],tot:{},progs:0,progNames:[],frameN:0};window.drMed=M;
@@ -362,7 +363,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #pz .pBlur{position:absolute;inset:-8%;background-size:cover;background-position:center;filter:blur(26px) brightness(.55) saturate(1.2);transform:scale(1.1);pointer-events:none}
 #pStage{position:relative;z-index:2;height:100dvh;max-width:100vw;aspect-ratio:2/3;margin:0 auto;container-type:inline-size;border-radius:clamp(0px,1.5vw,22px);overflow:hidden;box-shadow:0 0 60px 10px #000a;transition:opacity .2s}
 #pStage img{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;-webkit-user-drag:none}
-#pz.cd #pStage{opacity:0;pointer-events:none}
+#pz.cd #pStage{opacity:0;pointer-events:none} #pz#pz#pz.cd{background:transparent!important}
 #pz#pz #pzc{position:absolute;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%)}
 .pHot{position:absolute;border-radius:5cqw;cursor:pointer;-webkit-tap-highlight-color:transparent;outline:none;touch-action:manipulation;transition:transform .12s,box-shadow .12s,background .12s}
 .pHot:hover{box-shadow:0 0 0 .5cqw #fff8a0aa,0 0 4cqw #ffe45c88;background:linear-gradient(110deg,transparent 30%,#fff3 50%,transparent 70%)}
@@ -775,7 +776,7 @@ function start(){ui();if(!raf)raf=requestAnimationFrame(loop)}
 addEventListener("gamepadconnected",function(e){pads[e.gamepad.index]=1;var id=e.gamepad.id||"",nm=/xbox|xinput|045e/i.test(id)?"Xbox":/054c|playstation|dualsense|dualshock|wireless controller/i.test(id)?"PlayStation":/057e|nintendo|switch/i.test(id)?"Nintendo":"";toast("🎮 Mando "+nm+" conectado");rumble(160,.3,.5);start()});
 addEventListener("gamepaddisconnected",function(e){delete pads[e.gamepad.index];toast("🎮 Mando desconectado")});
 /* algunos navegadores solo avisan del mando tras pulsar un botón: revisar cada segundo */
-setInterval(function(){if(raf||!navigator.getGamepads)return;var l=navigator.getGamepads();for(var i=0;i<l.length;i++)if(l[i]&&l[i].connected){pads[l[i].index]=1;start();break}},1000);
+setInterval(function(){if(raf||!navigator.getGamepads||(window.drRunning&&window.drRunning()))return;var l=navigator.getGamepads();for(var i=0;i<l.length;i++)if(l[i]&&l[i].connected){pads[l[i].index]=1;start();break}},1000);
 /* ratón o pantalla táctil: ocultar el aro */
 addEventListener("pointerdown",function(e){if(e.isTrusted){showRing=false;drawRing();setHint("")}},true);
 window.drPad={refresh:refresh,get focus(){return focus&&focus.el}};

@@ -84,7 +84,7 @@ let inv=null;function invite(){const s=SV(),h=$("drHome");const homeOn=h&&getCom
  let seen="";try{seen=localStorage.getItem("drFzSeen")||""}catch(_){}const want=homeOn&&nw.length>0&&nw.join(",")!==seen;
  if(want){const k=nw.join(",");if(inv.dataset.k!==k){inv.dataset.k=k;inv.innerHTML='<h3>¡Hallazgos nuevos!</h3><div>Encontraste '+(nw.length===1?"un fósil nuevo":nw.length+" fósiles nuevos")+'. Míralos en tu Bitácora del Paleontólogo.</div><div class="ic">'+nw.map(i=>iconURL(i)?'<img alt="'+FOS[i].n+'" title="'+FOS[i].n+'" src="'+iconURL(i)+'">':"").join("")+'</div><div><b>'+nw.map(i=>FOS[i].n).join(", ")+'</b></div><button data-a="go">📖 Ver mi bitácora</button><button class="x" data-a="x">Luego</button>'}inv.classList.add("on")}
  else inv.classList.remove("on")}
-setInterval(invite,500);
+setInterval(()=>{if(!(window.drRunning&&window.drRunning()))invite()},500);
 function openBitacora(){inv.classList.remove("on");const p=document.querySelector('#drStage .dr-perfil,[data-p="perfil"],[data-a="perfil"]');if(p)p.click();
  setTimeout(()=>{const b=document.querySelector('#aPerfil [data-h="bita"]');if(b)b.click()},250)}
 
@@ -247,7 +247,7 @@ function fill(host,st){const im=st.querySelector("img");if(!im||!im.src)return;c
  if(t.dataset.s!==im.src){t.dataset.s=im.src}
  t.style.cssText="left:"+r.left+"px;width:"+r.width+"px;top:0;height:"+(th+2)+"px;background-image:"+bg+";background-size:"+r.width+"px "+(r.height*(th+2)/ROWS)+"px;background-position:center -"+(.02*r.height*(th+2)/ROWS)+"px;display:"+(th<1?"none":"block");
  b.style.cssText="left:"+r.left+"px;width:"+r.width+"px;top:"+(r.bottom-2)+"px;height:"+(bh+2)+"px;background-image:"+bg+";background-size:"+r.width+"px "+(r.height*(bh+2)/ROWS)+"px;background-position:center -"+(.98*r.height*(bh+2)/ROWS-(bh+2))+"px;display:"+(bh<1?"none":"block")}
-setInterval(()=>{for(const sc of document.querySelectorAll(".aScr.on")){const st=sc.querySelector(".aStage");if(st)fill(sc,st)}
+setInterval(()=>{if(window.drRunning&&window.drRunning())return;for(const sc of document.querySelectorAll(".aScr.on")){const st=sc.querySelector(".aStage");if(st)fill(sc,st)}
  const h=document.getElementById("drHome");if(h&&getComputedStyle(h).display!=="none"){const st=document.getElementById("drStage");if(st)fill(h,st)}},350)})();
 
 /* ---------- JEFE DEL MUNDO 1: el pterodáctilo ----------

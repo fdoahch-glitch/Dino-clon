@@ -4,6 +4,7 @@
    subidas de texturas y búferes a la GPU, compilación de shaders, dibujo de canvas, lectura de modelos,
    guardado en memoria del teléfono, imágenes y sonidos cargados, cambios en pantalla (DOM),
    objetos que aparecen en la pista y los "cuadros largos" que reporta Chrome (con archivo y función). */
+window.drRunning=function(){try{const g=window.drGameState&&window.drGameState();return!!g&&g.state==="play"&&!g.paused&&!g.inMenu}catch(e){return false}};
 (function(){
 const now=()=>performance.now();
 const M={on:false,umbral:100,cur:null,lastTs:0,frz:[],loaf:[],ev:[],tot:{},progs:0,progNames:[],frameN:0};window.drMed=M;
