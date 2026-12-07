@@ -145,6 +145,8 @@ rep('if(!o)return;o.on=true;o.m.scale.setScalar((window.drK||1));','if(!o)return
 rep('if(!o)return null;o.on=true;o.m.scale.setScalar((window.drK||1));','if(!o)return null;o.on=true;o.m.scale.setScalar((window.drK||1)*(k==="fossil"?1.9:k==="x2"?1.7:1));')
 # 28 rendimiento móvil: la resolución dinámica puede bajar hasta 65 % cuando el celular no da abasto (antes 80 %)
 rep('DR2_DEFAULTS={resolution:1,minResolution:.8,','DR2_DEFAULTS={resolution:1,minResolution:.65,')
+# 29 bucle en "Nueva ficha de dinosaurio": el botón Desbloquear usaba una variable inexistente (f) y lanzaba un error antes de soltar la pantalla ("quiet" quedaba activo)
+rep("if(f>=15)clickIn(pn,","if(unl()>=15)clickIn(pn,")
 def _edjs():
     e=open('/tmp/dr/build/editor.js').read()
     if EDITOR: return 'window.DR_EDITOR=1;\n'+e

@@ -40,7 +40,7 @@ const act={
  dHome:()=>clickIn($('drDefeat'),'[data-defeat=home]'),
  dRev:()=>{const c=parseInt(($('drDefeatCoins')||{}).textContent)||0,k=parseInt(($('drReviveCost')||{}).textContent)||100;if(c<k)toast('Te faltan '+(k-c)+' monedas para revivir');else clickIn($('drDefeat'),'[data-defeat=revive]')},
  rRetry:()=>afterRec('[data-defeat=retry]'),rHome:()=>afterRec('[data-defeat=home]'),
- fGo:()=>{const U=[[0,5],[0,1],[0,2],[0,3],[0,4]].find(x=>window.drFichaOK(x[1]));if(!window.drFichaOK(6)&&U&&window.drOpenFicha&&window.drOpenFicha(U[1])){fOn=false;sync();return}quiet=true;fOn=false;const p=document.querySelector('[data-p="perfil"],[data-a="perfil"]');if(p)p.click();const pn=$('pn');clickIn(pn,'[data-f=all]');clickIn(pn,'.ct[data-f="'+(U?U[1]:6)+'"]');if(f>=15)clickIn(pn,'.ct[data-f="6"]');setTimeout(()=>{quiet=false;sync()},350);sync()},
+ fGo:()=>{const U=[[0,5],[0,1],[0,2],[0,3],[0,4]].find(x=>window.drFichaOK(x[1]));if(!window.drFichaOK(6)&&U&&window.drOpenFicha&&window.drOpenFicha(U[1])){fOn=false;sync();return}quiet=true;fOn=false;const p=document.querySelector('[data-p="perfil"],[data-a="perfil"]');if(p)p.click();const pn=$('pn');clickIn(pn,'[data-f=all]');clickIn(pn,'.ct[data-f="'+(U?U[1]:6)+'"]');if(unl()>=15)clickIn(pn,'.ct[data-f="6"]');setTimeout(()=>{quiet=false;sync()},350);sync()},
  back:()=>{const h=$('drHome');if(h)h.style.display='flex';clickIn($('pn'),'[data-x]')},
  comp:()=>clickIn($('mn'),'[data-a=comp]'),
  home:()=>{const pn=$('pn');if(pn)pn.style.display='none'},
