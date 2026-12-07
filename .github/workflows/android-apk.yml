@@ -29,6 +29,12 @@ jobs:
         with:
           packages: platform-tools
 
+      - name: Clave de firma estable (para poder actualizar sin desinstalar)
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: dinorun-debug-keystore-v1
+
       - name: Instalar dependencias
         run: npm ci
 
@@ -39,10 +45,10 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon --stacktrace
+          ./gradlew assembleRelease --no-daemon --stacktrace
 
       - name: Renombrar APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk DinoRun.apk
+        run: cp android/app/build/outputs/apk/release/app-release.apk DinoRun.apk
 
       - name: Guardar APK como artefacto
         uses: actions/upload-artifact@v4

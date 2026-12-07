@@ -24,6 +24,9 @@ android {
     }
     buildTypes {
         release {
+            // APK optimizado (no depurable). Se firma con la clave de depuración guardada en caché del CI.
+            signingConfig signingConfigs.debug
+            debuggable false
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
