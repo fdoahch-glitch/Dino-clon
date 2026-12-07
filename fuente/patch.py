@@ -110,7 +110,7 @@ rep('w.g.position.set(w.x,0,w.z)}','w.g.position.set(w.x,0,w.z);w.g.visible=fals
 s=s.replace('if(o){o.alt=30;try{window.drOnMeteor','if(o){o.alt=17;try{window.drOnMeteor')
 # 22 el dino que viene de frente a atacar es el mismo T-Rex que persigue
 rep('else if(o.k==="raptor"){o.z-=14*dt;o.m.position.z=o.z;const u=o.m.userData,s=Math.sin(clock*14);u.legs[0].rotation.x=s;u.legs[1].rotation.x=-s;',
- 'else if(o.k==="raptor"){o.z-=14*dt;o.m.position.z=o.z;const u=o.m.userData,s=Math.sin(clock*14);u.legs[0].rotation.x=s;u.legs[1].rotation.x=-s;if(u.rx===undefined){u.rx=null;try{u.rx=rexGLB()}catch(e){try{u.rx=rex()}catch(_){}}if(u.rx){u.rx.g.rotation.y=Math.PI;u.rx.g.scale.setScalar(1.15);o.m.add(u.rx.g);o.m.children[0].visible=false}}if(u.rx){u.rx.g.visible=true;try{u.rx.anim(clock*11,.55+.45*Math.sin(clock*4))}catch(e){}}')
+ 'else if(o.k==="raptor"){o.z-=14*dt;o.m.position.z=o.z;const u=o.m.userData,s=Math.sin(clock*14);u.legs[0].rotation.x=s;u.legs[1].rotation.x=-s;if(u.rx===undefined){u.rx=null;try{u.rx=rexGLB()}catch(e){try{u.rx=rex()}catch(_){}}if(u.rx){u.rx.g.rotation.y=Math.PI;u.rx.g.scale.setScalar(1.15);o.m.add(u.rx.g);o.m.children[0].visible=false}}if(u.rx){u.rx.g.visible=true;try{u.rx.anim(clock*11,.55+.45*Math.sin(clock*4))}catch(e){}}if(WIN===0&&u.pt===undefined&&window.drPteroModel){u.pt=null;window.drPteroModel().then(p=>{u.pt=p;p.g.scale.setScalar(.6);p.g.position.set(0,1.3,0);p.g.rotation.set(-.08,Math.PI,0);o.m.add(p.g)}).catch(()=>{u.pt=undefined})}{const pt1=WIN===0;if(u.pt){u.pt.g.visible=pt1;if(pt1){u.pt.g.position.y=1.3+Math.sin(clock*5)*.18;try{window.drPteroFlap(u.pt,clock)}catch(e){}}}if(u.rx&&pt1)u.rx.g.visible=false}')
 # 24 (quitado: la portada vuelve a la imagen original)
 # 25 inicio de carrera: en vez de "Inspirado en el libro…" muestra datos "¿Sabías que…?" de dinosaurios chilenos (fixes.js DR_DATOS)
 rep("desc.className='drLoadDescription';desc.textContent='Inspirado en el libro Huellas: Dinosaurios chilenos de Marité Villablanca';","desc.className='drLoadDescription';desc.textContent=(window.drDato?window.drDato():'');")
@@ -155,7 +155,13 @@ rep('<small>Meta: ${WG[i]} puntos</small>','<small>Meta: ${WG[i]} puntos y escap
 rep('window.drGet=()=>({T,sc,pools,state,paused,speed,spI,clock,WIN});','window.drGet=()=>({T,sc,pools,state,paused,speed,spI,clock,WIN});\nwindow.drToast=(m,d)=>toast(m,d);window.drBossAPI={put2:(...a)=>put2(...a),hurt:o=>hurt(o),px:()=>px,lane:()=>lane,dist:()=>dist,speed:()=>speed};')
 rep('mkp("relic",3,','mkp("bone",8,()=>{const g=G();for(const s of[-1,1]){ball(.3,boneM,s*.62,0,.16,g);ball(.3,boneM,s*.62,0,-.16,g)}g.add(new T.Mesh(new T.CylinderGeometry(.14,.14,1.25,8).rotateZ(Math.PI/2),boneM));const h=new T.Mesh(new T.TorusGeometry(.85,.07,6,20).rotateX(Math.PI/2),new T.MeshBasicMaterial({color:0xffe45c,transparent:true,opacity:.7}));h.position.y=-.1;g.add(h);return g},0,0);mkp("gbone",3,()=>{const g=G(),gm=new T.MeshBasicMaterial({color:0xffc400});for(const s2 of[-1,1]){ball(.42,gm,s2*.85,0,.2,g);ball(.42,gm,s2*.85,0,-.2,g)}g.add(new T.Mesh(new T.CylinderGeometry(.2,.2,1.7,8).rotateZ(Math.PI/2),gm));const h=new T.Mesh(new T.TorusGeometry(1.1,.1,6,24).rotateX(Math.PI/2),new T.MeshBasicMaterial({color:0xff5a1a,transparent:true,opacity:.85}));h.position.y=-.1;g.add(h);return g},0,0);mkp("relic",3,')
 rep('if(k==="fossil")runFos++;_col(o)','if(k==="fossil")runFos++;if(k==="bone"||k==="gbone"){try{window.drBoneGot&&window.drBoneGot(k==="gbone")}catch(e){}}_col(o)')
-rep('if(dist>80&&raptorT<=0){','if(WIN!==0&&dist>80&&raptorT<=0){')
+rep('if(dist>80&&raptorT<=0){','if(!(window.drPteroBoss&&window.drPteroBoss.on)&&dist>80&&raptorT<=0){')
+# 32 huesos del jefe más notorios: más grandes, flotando más alto y fáciles de recoger
+rep('o.m.scale.setScalar((window.drK||1)*(k==="fossil"?1.9:k==="x2"?1.7:1));o.z=z;','o.m.scale.setScalar((window.drK||1)*(k==="fossil"?1.9:k==="x2"?1.7:k==="bone"?1.7:k==="gbone"?1.5:1));o.z=z;')
+rep('o.m.position.y=o.y+Math.sin(clock*3+o.z)*.07}else if(o.k==="raptor")','o.m.position.y=o.y+Math.sin(clock*3+o.z)*((o.k==="bone"||o.k==="gbone")?.32:.07)}else if(o.k==="raptor")')
+rep('const specialPickup=o.k==="fossil"||o.k==="gegg",','const specialPickup=o.k==="fossil"||o.k==="gegg"||o.k==="bone"||o.k==="gbone",')
+# 33 el aviso central (toast) se oculta mientras el juego está en pausa (fixes.js)
+rep('document.body.appendChild(tt);function toast(t,d){','tt.id="drTT";document.body.appendChild(tt);function toast(t,d){')
 def _edjs():
     e=open('/tmp/dr/build/editor.js').read()
     if EDITOR: return 'window.DR_EDITOR=1;\n'+e
