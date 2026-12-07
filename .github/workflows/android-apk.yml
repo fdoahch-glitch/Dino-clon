@@ -6,7 +6,7 @@ name: Compilar APK Android
 on:
   push:
     branches: [main]
-    paths: ['twa/**', '.github/workflows/android-apk.yml']
+    paths: ['app-android/**', '.github/workflows/android-apk.yml']
   workflow_dispatch:
 
 permissions:
@@ -43,7 +43,7 @@ jobs:
           fi
 
       - name: Compilar APK
-        working-directory: twa
+        working-directory: app-android
         env:
           VERSION_CODE: ${{ github.run_number }}
         run: |

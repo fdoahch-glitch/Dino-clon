@@ -1,7 +1,0 @@
-<?xml version='1.0' encoding='utf-8'?>
-<resources>
-    <string name="app_name">Dino Run</string>
-    <string name="title_activity_main">Dino Run</string>
-    <string name="package_name">cl.atrapacuentos.dinorun</string>
-    <string name="custom_url_scheme">cl.atrapacuentos.dinorun</string>
-</resources>

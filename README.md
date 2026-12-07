@@ -1,35 +1,24 @@
-# Dino Run (versión móvil) · app Android
+# Dino Run · juego y app Android
 
-Juego Dino Run empaquetado como app Android con [Capacitor](https://capacitorjs.com/).
+La app Android abre el juego **dentro de Chrome a pantalla completa** (Trusted Web Activity),
+así rinde igual que en el navegador (90/120 FPS) y con la misma calidad.
 
-## Descargar el APK
+## Instalar
 
-Cada vez que se sube un cambio a `main`, GitHub Actions compila el APK y lo publica en
-**[Releases](../../releases/latest)** como `DinoRun.apk`. Ábrelo desde el celular,
-descárgalo e instálalo (Android pedirá permitir "instalar apps de origen desconocido").
-
-También se puede lanzar a mano: pestaña **Actions → Compilar APK Android → Run workflow**.
+Descarga `DinoRun.apk` desde **[Releases](../../releases/latest)** en el celular e instálalo.
+La primera vez necesita internet para bajar el juego (~45 MB); después funciona sin conexión.
 
 ## Estructura
 
-- `www/`: el juego (generado desde `Dinorun_PC_y_celular.html` con `fuente/split.py`, en archivos de menos de 20 MB).
-- `android/`: proyecto Android de Capacitor.
-- `fuente/`: scripts de parche usados para generar el HTML del juego.
-- `.github/workflows/android-apk.yml`: compilación automática del APK.
+- `www/` — el juego (generado con `fuente/split.py` desde `Dinorun_PC_y_celular.html`).
+- `web-extra/` — lo que se agrega al publicar: manifest, service worker (modo sin internet),
+  íconos y `assetlinks.json` (permite que la app se abra sin la barra de Chrome).
+  `python3 web-extra/armar_sitio.py www CARPETA web-extra/assetlinks.json` arma el sitio.
+- `app-android/` — la app Android (abre el juego publicado en Chrome).
+- `fuente/` — scripts con los que se genera el HTML del juego.
+- `.github/workflows/android-apk.yml` — compila el APK y lo publica en Releases.
 
 ## Actualizar el juego
 
-```bash
-python3 fuente/split.py Dinorun_PC_y_celular.html www
-git add www && git commit -m "Actualizar juego" && git push
-```
-
-## Compilar en tu computador
-
-Requiere Node 24+, JDK 21 y Android SDK.
-
-```bash
-npm ci
-npx cap sync android
-cd android && ./gradlew assembleDebug
-```
+Regenerar `www/`, armar el sitio y publicarlo. La app no necesita reinstalarse:
+toma la versión nueva al abrirla con internet.
