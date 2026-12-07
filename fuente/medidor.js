@@ -20,7 +20,8 @@ function nombre(f,pre){if(!f)return pre+"?";let n=nm.get(f);if(n)return n;n=f.na
 const rAF0=window.requestAnimationFrame.bind(window);
 /* tope fijo de 60 FPS: en pantallas de 90/120 Hz se saltan cuadros de forma pareja (la app Android además pide 60 Hz) */
 const CAP=1000/60;let capT=-1,capTs=-1,capOk=true;
-function capDecide(ts){if(ts===capTs)return capOk;capTs=ts;if(capT<0||ts-capT>CAP*2){capT=ts;capOk=true;return true}if(ts>=capT+CAP-4){capT+=CAP;capOk=true}else capOk=false;return capOk}
+let capLast=-1;/* pantalla de 60 Hz o menos (intervalo ≥12,5 ms): nunca se salta un cuadro */
+function capDecide(ts){if(ts===capTs)return capOk;capTs=ts;const dt=capLast<0?99:ts-capLast;capLast=ts;if(dt>=12.5||capT<0||ts-capT>CAP*2){capT=ts;capOk=true;return true}if(ts>=capT+CAP-4){capT+=CAP;capOk=true}else capOk=false;return capOk}
 const cAF0=window.cancelAnimationFrame.bind(window),IDS=new Map;let idN=0;
 window.cancelAnimationFrame=function(id){const n=IDS.get(id);if(n!==undefined){IDS.delete(id);cAF0(n)}else cAF0(id)};
 window.requestAnimationFrame=function(cb){const id=++idN;const run=function(ts){if(!capDecide(ts)){IDS.set(id,rAF0(run));return}IDS.delete(id);return inner(cb,ts)};IDS.set(id,rAF0(run));return id};

@@ -194,6 +194,16 @@ rep('fx:true,postOk:false},dxCfg,{postOk:false});','fx:true,postOk:false},dxCfg,
 rep('<div class="dr2Group"><h3>Calidad visual</h3>','<div class="dr2Group" id="drQGroup"><h3>Calidad visual</h3>')
 rep('<span class="dr2Sub" id="drQSub">Alto: sombras y máxima nitidez. Medio: equilibrado. Bajo: más fluido en celulares lentos.</span>',
  '<span class="dr2Sub" id="drQSub">Siempre 60 FPS. Alto: máxima nitidez (1,85×). Medio: 1,7×. Bajo: 1,5×, nítido y más liviano.</span><div id="drAdvRow" style="display:flex;gap:8px;margin-top:10px"><button type="button" id="drAdvBtn">🔧 Avanzado</button><button type="button" id="drUpdBtn2" hidden>⟳ Actualización</button></div>')
+# 38 (7-dic tarde) CAUSA de 30 FPS en Medio/Bajo: el bucle tenía un segundo limitador ("Límite de renderizado 60") sin tolerancia:
+#    con pantalla de 60 Hz cada cuadro llega a ~16,6 ms < 16,67 ms → se saltaba uno de cada dos (30 FPS) justo cuando la GPU
+#    va holgada (Medio/Bajo). En Alto los cuadros llegaban un poco tarde y pasaban. El tope de 60 lo hace solo medidor.js.
+rep('function dr2Apply(resetResolution=true){dr2Cfg.dynamic=false;','function dr2Apply(resetResolution=true){dr2Cfg.dynamic=false;dr2Cfg.fps=0;dr2Cfg.mobileUnlock=true;')
+rep('if((!frameMs||now-dr2LastDraw>=frameMs)&&','if((!frameMs||now-dr2LastDraw>=frameMs-4)&&')
+rep('localStorage.getItem("dr2GfxVer")!=="5"){localStorage.removeItem("dr2GraphicsSettings");localStorage.setItem("dr2GfxVer","5")',
+ 'localStorage.getItem("dr2GfxVer")!=="6"){localStorage.removeItem("dr2GraphicsSettings");localStorage.setItem("dr2GfxVer","6")')
+# 38b lienzo del juego opaco: el compositor de Android no mezcla una capa de pantalla completa con la página y puede
+#     mandarlo directo a la pantalla (overlay). La escena siempre dibuja su fondo, así que la imagen no cambia.
+rep('const dr2GL=dr2Canvas.getContext("webgl2",{alpha:true,','const dr2GL=dr2Canvas.getContext("webgl2",{alpha:false,')
 def _edjs():
     e=open('/tmp/dr/build/editor.js').read()
     if EDITOR: return 'window.DR_EDITOR=1;\n'+e

@@ -151,6 +151,8 @@ public class Juego extends Activity {
                 }
             }
         } catch (Exception ignored) { }
+        // Android 15+: que el sistema no baje los Hz de la pantalla para ahorrar batería mientras se juega.
+        try { if (Build.VERSION.SDK_INT >= 35) getWindow().setFrameRatePowerSavingsBalanced(false); } catch (Throwable ignored) { }
     }
 
     String hzPantalla() {
