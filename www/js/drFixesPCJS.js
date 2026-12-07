@@ -531,7 +531,8 @@ function pct(a,p){if(!a.length)return 0;const s=a.slice().sort((x,y)=>x-y);retur
 let last=0;
 function tick(now){requestAnimationFrame(tick);if(!A.on){last=now;return}
  const dt=last?now-last:16;last=now;A.frames.push(dt);
- const g=G();const st=g?(g.paused?"pausa":g.state):"?";
+ const g=G();const st=g?(g.paused?"pausa":g.state):"?";const MD=window.drMed;
+ if(MD&&g){try{for(const k in g.pools)for(const o of g.pools[k]){if(o.on&&!o._an)MD.evento("aparece "+k);o._an=o.on}}catch(e){}if(st!==A.lastState)MD.evento("estado: "+A.lastState+" → "+st);const jb=!!(window.drPteroBoss&&window.drPteroBoss.on);if(jb!==A.jb){A.jb=jb;MD.evento(jb?"empieza jefe":"termina jefe")}}
  if(g&&st==="play"&&A.lastState!=="play")A.partidas++;A.lastState=st;
  if(dt>45&&g&&st==="play"){const ps=(window.dr2GetPerfStats&&window.dr2GetPerfStats())||{};A.hitches.push({t:+((now-A.t0)/1000).toFixed(1),ms:Math.round(dt),mundo:g.WIN+1,m:Math.floor(window.drBossAPI?window.drBossAPI.dist():0),obj:activos(g)._total,dc:ps.drawCalls,jefe:!!(window.drPteroBoss&&window.drPteroBoss.on)});if(A.hitches.length>400)A.hitches.shift()}
  if(!A.sec)A.sec=now;
@@ -540,6 +541,7 @@ function tick(now){requestAnimationFrame(tick);if(!A.on){last=now;return}
   A.seg.push({t:Math.round((now-A.t0)/1000),est:st,mundo:g?g.WIN+1:0,vel:g?+(+g.speed||0).toFixed(1):0,m:Math.floor(window.drBossAPI?window.drBossAPI.dist():0),fps:f.length,ms50:+pct(f,.5).toFixed(1),ms95:+pct(f,.95).toFixed(1),msMax:Math.round(Math.max(...f)),tirones:f.filter(x=>x>45).length,
    render:ps.pixelRatio?Math.round(ps.pixelRatio*100)/100:null,dc:ps.drawCalls,tri:ps.triangles,geo:ps.geometries,tex:ps.textures,cpu:ps.cpuMs!=null?+(+ps.cpuMs).toFixed(1):null,heapMB:mem,obj:ob._total||0,det:ob,jefe:!!(window.drPteroBoss&&window.drPteroBoss.on),calidad:(()=>{try{return localStorage.getItem("drQual")||"auto"}catch(e){return"?"}})()});
   if(A.seg.length>7200)A.seg.shift();b.textContent="⏺ Grabando "+fmt(A.seg.length)+" · tocar para descargar"}}
+try{window.drMed&&(window.drMed.extra=()=>{const g=G();return g?{m:Math.floor(window.drBossAPI?window.drBossAPI.dist():0),obj:activos(g)._total,est:g.paused?"pausa":g.state,jefe:!!(window.drPteroBoss&&window.drPteroBoss.on)}:{}})}catch(e){}
 requestAnimationFrame(tick);
 const fmt=s=>Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
 function informe(){const S=A.seg.filter(s=>s.est==="play"),all=A.seg;const fps=S.map(s=>s.fps);
@@ -554,13 +556,27 @@ function informe(){const S=A.seg.filter(s=>s.est==="play"),all=A.seg;const fps=S
   +"Tirones (>45 ms) jugando: "+A.hitches.length+"\n"
   +"Memoria JS: "+(S.length&&S[S.length-1].heapMB!=null?S[0].heapMB+" → "+S[S.length-1].heapMB+" MB":"N/D")+"\n\n"
   +"FPS según objetos activos en la pista:\n"+porObj+"\n\nLos 15 peores segundos:\n"+peores+"\n\n"
-  +"DATOS COMPLETOS (JSON):\n"+JSON.stringify({seg:all,tirones:A.hitches,perf:window.dr2DeviceProfile||null,dr2:(window.dr2GetPerfStats&&window.dr2GetPerfStats())||null});
+  +congelones()
+ +"DATOS COMPLETOS (JSON):\n"+JSON.stringify({congelones:(window.drMed&&window.drMed.frz)||[],tiempoPorCodigo:(window.drMed&&window.drMed.tot)||{},chromeLoAF:!!(window.drMed&&window.drMed.loafOK),seg:all,tirones:A.hitches,perf:window.dr2DeviceProfile||null,dr2:(window.dr2GetPerfStats&&window.dr2GetPerfStats())||null});
  return txt}
+function congelones(){const MD=window.drMed;if(!MD)return"(medidor no disponible)\n\n";MD.resumen();const F=MD.frz;
+ let t="CONGELONES (cuadros de más de "+MD.umbral+" ms): "+F.length+(MD.loafOK?"":" · este Chrome no entrega el detalle por función")+"\n";
+ const cnt={};for(const f of F){const k=(f.culpable[0]||"sin datos").replace(/ ~\d+ ms$/,"");cnt[k]=(cnt[k]||0)+f.ms}
+ t+="Culpables principales (suma de ms congelados):\n"+Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(x=>"  "+x[0]+": "+x[1]+" ms").join("\n")+"\n";
+ t+="Código que más tiempo usó en toda la grabación:\n"+Object.entries(MD.tot).sort((a,b)=>b[1]-a[1]).slice(0,12).map(x=>"  "+Math.round(x[1])+" ms · "+x[0]).join("\n")+"\n\n";
+ const top=F.slice().sort((a,b)=>b.ms-a.ms).slice(0,12).sort((a,b)=>a.t-b.t);
+ for(const f of top){t+="▶ t="+f.t+"s · "+f.ms+" ms congelado"+(f.m!=null?" · "+f.m+" m":"")+(f.obj!=null?" · "+f.obj+" objetos":"")+"\n   Causa probable: "+(f.culpable.join(" | ")||"sin datos")+"\n";
+  t+="   Código del juego: "+f.js+" ms (render "+f.render+" ms) · GPU: texturas "+f.gpu.texturas_ms+" ms ("+f.gpu.texturas_n+"), shaders "+f.gpu.shaders_ms+" ms ("+f.gpu.shaders_n+"), geometría "+f.gpu.buffers_ms+" ms · cambios DOM "+f.dom+"\n";
+  if(f.shadersNuevos.length)t+="   Shaders nuevos: "+f.shadersNuevos.join(", ")+"\n";
+  for(const c of f.codigo.slice(0,5))t+="     "+c[1]+" ms · "+c[0]+"\n";
+  for(const l of(f.chrome||[]))for(const s of l.scripts.slice(0,4))t+="   Chrome: "+s.ms+" ms "+s.tipo+" "+s.quien+" → "+s.archivo+(s.funcion?" "+s.funcion:"")+(s.pos!=null?" @"+s.pos:"")+(s.layout?" (layout "+s.layout+" ms)":"")+"\n";
+  if(f.antes.length)t+="   Justo antes:\n"+f.antes.map(x=>"     "+x).join("\n")+"\n"}
+ return t+"\n"}
 function descargar(){const txt=informe(),d=new Date(),nm="Dinorun_analisis_"+d.getFullYear()+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0")+"_"+String(d.getHours()).padStart(2,"0")+String(d.getMinutes()).padStart(2,"0")+".txt";
  const bl=new Blob([txt],{type:"text/plain"}),u=URL.createObjectURL(bl),a=document.createElement("a");a.href=u;a.download=nm;document.body.appendChild(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(u)},4000);
  try{if(navigator.share&&navigator.canShare&&navigator.canShare({files:[new File([bl],nm,{type:"text/plain"})]}))navigator.share({files:[new File([bl],nm,{type:"text/plain"})],title:"Análisis Dino Run"}).catch(()=>{})}catch(e){}}
-b.addEventListener("click",e=>{e.stopPropagation();if(!A.on){A.on=true;A.t0=performance.now();A.seg=[];A.hitches=[];A.partidas=0;A.lastState="";A.frames=[];A.sec=null;b.classList.add("rec");b.textContent="⏺ Grabando 0:00 · tocar para descargar";try{window.drToast&&window.drToast("📊 Analizando. Juega varias partidas y vuelve a tocar el botón para descargar el informe",3)}catch(_){}}
- else{A.on=false;b.classList.remove("rec");b.textContent="📊 Analizar juego";descargar()}});
+b.addEventListener("click",e=>{e.stopPropagation();if(!A.on){A.on=true;A.t0=performance.now();A.seg=[];A.hitches=[];A.partidas=0;A.lastState="";A.frames=[];A.sec=null;try{window.drMed&&window.drMed.empezar()}catch(_){}b.classList.add("rec");b.textContent="⏺ Grabando 0:00 · tocar para descargar";try{window.drToast&&window.drToast("📊 Analizando. Juega varias partidas y vuelve a tocar el botón para descargar el informe",3)}catch(_){}}
+ else{A.on=false;try{window.drMed&&window.drMed.parar()}catch(_){}b.classList.remove("rec");b.textContent="📊 Analizar juego";descargar()}});
 ["pointerdown","touchstart"].forEach(t=>b.addEventListener(t,e=>e.stopPropagation()));
 })();
 
