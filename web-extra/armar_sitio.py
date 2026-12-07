@@ -1,6 +1,6 @@
 """Arma la carpeta del sitio (GitHub Pages) a partir de www/ + web-extra/.
 Uso: python3 web-extra/armar_sitio.py www DESTINO [assetlinks.json]"""
-import os, shutil, sys, time
+import json, os, shutil, sys, time
 www, dst = sys.argv[1], sys.argv[2]
 here = os.path.dirname(os.path.abspath(__file__))
 for n in os.listdir(dst) if os.path.isdir(dst) else []:
@@ -10,7 +10,13 @@ for n in os.listdir(dst) if os.path.isdir(dst) else []:
 shutil.copytree(www, dst, dirs_exist_ok=True)
 for f in ('manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'):
     shutil.copy(os.path.join(here, f), dst)
-sw = open(os.path.join(here, 'sw.js'), encoding='utf-8').read().replace('__VERSION__', time.strftime('%Y%m%d%H%M%S'))
+files = ['./']
+for r, _, fs in os.walk(dst):
+    for f in fs:
+        rel = os.path.relpath(os.path.join(r, f), dst).replace(os.sep, '/')
+        if not rel.startswith('.') and rel != 'sw.js':
+            files.append('./' + rel)
+sw = open(os.path.join(here, 'sw.js'), encoding='utf-8').read().replace('__VERSION__', time.strftime('%Y%m%d%H%M%S')).replace('__FILES__', json.dumps(sorted(files)))
 open(os.path.join(dst, 'sw.js'), 'w', encoding='utf-8').write(sw)
 idx = os.path.join(dst, 'index.html')
 s = open(idx, encoding='utf-8').read()
