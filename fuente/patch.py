@@ -163,6 +163,11 @@ rep('const specialPickup=o.k==="fossil"||o.k==="gegg",','const specialPickup=o.k
 # 33 el aviso central (toast) se oculta mientras el juego está en pausa (fixes.js)
 # 34 botón 📊 Analizar juego (analizador.js, al final de drFixesPCJS): registra rendimiento y descarga un informe .txt
 rep('document.body.appendChild(tt);function toast(t,d){','tt.id="drTT";document.body.appendChild(tt);function toast(t,d){')
+# 35 sin bajones de FPS (informe del usuario 7-dic): resolución dinámica apagada (render 100 % siempre, se reinician ajustes guardados)
+#    y precarga/precompilación del T-Rex y pterodáctilos antes de jugar (quitaba ~0,4 s al primer pterodáctilo)
+rep('dynamic:true,fps:0','dynamic:false,fps:0')
+rep('localStorage.getItem("dr2GfxVer")!=="3"){localStorage.removeItem("dr2GraphicsSettings");localStorage.setItem("dr2GfxVer","3")','localStorage.getItem("dr2GfxVer")!=="4"){localStorage.removeItem("dr2GraphicsSettings");localStorage.setItem("dr2GfxVer","4")')
+rep('window.drGet=()=>({T,sc,pools,state,paused,speed,spI,clock,WIN});','window.drGet=()=>({T,sc,pools,state,paused,speed,spI,clock,WIN});\nwindow.drPreRaptor=()=>{try{for(const o of pools.raptor||[]){const u=o.m.userData;if(u.rx===undefined){u.rx=null;try{u.rx=rexGLB()}catch(e){try{u.rx=rex()}catch(_){}}if(u.rx){u.rx.g.rotation.y=Math.PI;u.rx.g.scale.setScalar(1.15);o.m.add(u.rx.g);o.m.children[0].visible=false}}}}catch(e){console.warn("preRaptor",e)}};\nwindow.drPrewarm=()=>{try{sc.traverse(o=>{if(o.material){for(const m of[].concat(o.material))for(const k of["map","normalMap","emissiveMap","roughnessMap","metalnessMap","aoMap","alphaMap"])if(m[k])try{R.initTexture(m[k])}catch(e){}}})}catch(e){}try{prewarm12()}catch(e){}try{const hid=[],fc=[];sc.traverse(o=>{if(!o.visible){hid.push(o);o.visible=true}if(o.isMesh&&o.frustumCulled){fc.push(o);o.frustumCulled=false}});const rt=new T.WebGLRenderTarget(8,8),prev=R.getRenderTarget();R.setRenderTarget(rt);R.render(sc,cam);R.setRenderTarget(prev);rt.dispose();for(const o of hid)o.visible=false;for(const o of fc)o.frustumCulled=true}catch(e){console.warn("prewarm2",e)}};')
 def _edjs():
     e=open('/tmp/dr/build/editor.js').read()
     if EDITOR: return 'window.DR_EDITOR=1;\n'+e

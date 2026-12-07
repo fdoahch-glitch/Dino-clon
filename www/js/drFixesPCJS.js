@@ -288,6 +288,13 @@ B.step=function(dt,G){const A=window.drBossAPI;if(!A)return;
   if(k>=1){if(s.m.parent)s.m.parent.remove(s.m);shots.splice(i,1);if(state==="fight"){hp-=s.d||1;hit=.5;setBar();if(hp<=0)win(G)}}}
 };
 })();
+/* precarga: T-Rex y pterodáctilos listos y compilados antes de la primera aparición (sin tirón de ~0,4 s) */
+(function(){let done=false;const iv=setInterval(()=>{const G=window.drGet&&window.drGet();if(!G||!window.drPreRaptor||!window.drGetPtero||!window.GLTFLoaderLocal||!document.getElementById("drChi_ptero"))return;if(done)return;done=true;clearInterval(iv);
+ try{window.drPreRaptor()}catch(e){}
+ const jobs=[];for(const o of(G.pools.raptor||[])){const u=o.m.userData;if(u.pt!==undefined)continue;u.pt=null;jobs.push(window.drPteroModel().then(p=>{u.pt=p;p.g.scale.setScalar(.6);p.g.position.set(0,1.3,0);p.g.rotation.set(.08,0,0);p.g.visible=false;o.m.add(p.g)}).catch(()=>{u.pt=undefined}))}
+ const pts=window.drPteros||[],one=()=>window.drGetPtero(G.T).then(P=>{P.res=true;P.g.visible=false;if(!P.g.parent)G.sc.add(P.g);return P});
+ jobs.push(one().then(a=>one().then(b=>{a.res=false;b.res=false})).catch(()=>{for(const P of pts)P.res=false}));
+ Promise.all(jobs).then(()=>{setTimeout(()=>{try{window.drPrewarm&&window.drPrewarm()}catch(e){}},50)})},500)})();
 
 /* ---------- AJUSTES GLOBALES: "Guardar ajustes" del ⚙ genera el archivo completo ---------- */
 (function(){
