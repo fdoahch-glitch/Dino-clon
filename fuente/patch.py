@@ -293,5 +293,7 @@ def _edjs():
 if EDITOR:
     rep('<title>','<title>Editor · ',1) if s.count('<title>')==1 else None
 s+='\n<script id="drFixesPCJS">\nwindow.DR_HAND="data:image/webp;base64,'+base64.b64encode(open('/tmp/dr/build/hand_anim.webp','rb').read()).decode()+'";\n'+open('/tmp/dr/build/fixes.js').read()+open('/tmp/dr/build/ajustes.js').read()+open('/tmp/dr/build/mejoras.js').read()+open('/tmp/dr/build/analizador.js').read()+open('/tmp/dr/build/lan.js').read()+_edjs()+'\n</script>\n'
+# 43 (8-dic) interfaz de menús elegible en ⚙: Actual / 3D en vivo / CSS-SVG, a pantalla completa (interfaz.js)
+s+='\n<script id="drInterfazJS">\n'+open('/tmp/dr/build/interfaz.js').read()+'\n</script>\n'
 open(sys.argv[1],'w',encoding='utf-8').write(s)
 print('ok',len(s))
