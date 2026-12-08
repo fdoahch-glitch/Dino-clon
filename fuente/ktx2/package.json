@@ -1,0 +1,13 @@
+{
+  "name": "dinorun-ktx2",
+  "private": true,
+  "type": "module",
+  "description": "Convierte las texturas de los modelos GLB del juego a KTX2 (UASTC) y agrega el cargador KTX2 a www/. Uso: npm i && node build.mjs ../../www",
+  "dependencies": {
+    "@gltf-transform/core": "^4.2.0",
+    "@gltf-transform/extensions": "^4.2.0",
+    "babylonpress-ktx2-encoder": "^0.6.0",
+    "sharp": "^0.34.0",
+    "three": "0.186.0"
+  }
+}
