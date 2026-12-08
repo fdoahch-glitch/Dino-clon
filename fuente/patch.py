@@ -228,6 +228,12 @@ rep('dr2UpscaleTarget.texture.generateMipmaps=false;','dr2UpscaleTarget.texture.
 rep('if(window.drWorldHook)window.drWorldHook(i)}','try{const TN=[[1,1.03,.98],[1.05,1.01,.94],[.98,1.01,1.05],[.99,1.03,1.03],[1.03,1,.97]][i]||[1,1,1];dr2UpscaleMaterial.uniforms.uTint.value.set(TN[0],TN[1],TN[2])}catch(e){}if(window.drWorldHook)window.drWorldHook(i)}')
 rep('const sun=new T.DirectionalLight(16773312,1);','const sun=new T.DirectionalLight(16772784,1.05);')
 rep('const fill=new T.DirectionalLight(16773592,.22);','const fill=new T.DirectionalLight(12572415,.28);')
+# 42 (7-dic noche) LAN automática en la app Android: se exponen las piezas del módulo de competición (DRN) para lan.js,
+#    que usa el puente nativo (DinoAndroid.lan*: anuncio y búsqueda de salas en la Wi-Fi + conexión directa) en vez de códigos
+rep(';window.DinoRunCompetition={',';window.drNetX={DRN,msg:(m)=>drNetMessage(m,"lan"),lanChannel:dc=>lanChannel(dc),backHome:()=>backHome(),result,drRed,drComp,'
+ 'launch:(w,seed)=>{const p=drDifficultyLaunch;drDifficultyLaunch=true;try{launchRace(w,seed)}finally{drDifficultyLaunch=p}},'
+ 'dinos:()=>SP.map((x,i)=>({i,n:x.n,ok:!!(x&&x.b)&&!(SV.eggs<DU[i])})),worlds:()=>WD.map((w,i)=>({i,n:w.n,ok:i<(SV.story||1)})),'
+ 'spI:()=>spI,setSp:i=>{if(i!==spI)setSp(i,true)},setDiff:l=>drSetDifficultyParameters(l),diff:()=>drDifficulty,toast:(t,d)=>toast(t,d),die:()=>die()};window.DinoRunCompetition={')
 def _edjs():
     e=open('/tmp/dr/build/editor.js').read()
     if EDITOR: return 'window.DR_EDITOR=1;\n'+e
@@ -235,6 +241,6 @@ def _edjs():
     return e[:i]+'\n})();\n'
 if EDITOR:
     rep('<title>','<title>Editor · ',1) if s.count('<title>')==1 else None
-s+='\n<script id="drFixesPCJS">\nwindow.DR_HAND="data:image/webp;base64,'+base64.b64encode(open('/tmp/dr/build/hand_anim.webp','rb').read()).decode()+'";\n'+open('/tmp/dr/build/fixes.js').read()+open('/tmp/dr/build/ajustes.js').read()+open('/tmp/dr/build/mejoras.js').read()+open('/tmp/dr/build/analizador.js').read()+_edjs()+'\n</script>\n'
+s+='\n<script id="drFixesPCJS">\nwindow.DR_HAND="data:image/webp;base64,'+base64.b64encode(open('/tmp/dr/build/hand_anim.webp','rb').read()).decode()+'";\n'+open('/tmp/dr/build/fixes.js').read()+open('/tmp/dr/build/ajustes.js').read()+open('/tmp/dr/build/mejoras.js').read()+open('/tmp/dr/build/analizador.js').read()+open('/tmp/dr/build/lan.js').read()+_edjs()+'\n</script>\n'
 open(sys.argv[1],'w',encoding='utf-8').write(s)
 print('ok',len(s))

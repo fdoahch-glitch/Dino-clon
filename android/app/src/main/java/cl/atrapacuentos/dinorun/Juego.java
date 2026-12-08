@@ -55,6 +55,27 @@ public class Juego extends Activity {
     WebViewAssetLoader cargador;
     final Handler ui = new Handler(Looper.getMainLooper());
     volatile boolean actualizando = false;
+    Lan lan;
+    Runnable trasPermiso;
+
+    static final String PERMISO_RED_LOCAL = "android.permission.ACCESS_LOCAL_NETWORK";
+
+    /** Android 17+: la red local (salas LAN) necesita permiso. En Android 16 o menos no se pide nada. */
+    void conRedLocal(Runnable r) {
+        if (Build.VERSION.SDK_INT >= 37 && checkSelfPermission(PERMISO_RED_LOCAL) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            trasPermiso = r;
+            requestPermissions(new String[]{PERMISO_RED_LOCAL}, 77);
+        } else r.run();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
+        super.onRequestPermissionsResult(code, perms, res);
+        if (code != 77) return;
+        Runnable r = trasPermiso; trasPermiso = null;
+        if (res.length > 0 && res[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) { if (r != null) r.run(); }
+        else if (lan != null) lan.evento("error", "m", "Sin permiso de red local: actívalo en Ajustes > Apps > Dino Run > Dispositivos cercanos.");
+    }
 
     File carpetaSitio() { return new File(getFilesDir(), "sitio"); }
 
@@ -127,6 +148,7 @@ public class Juego extends Activity {
                 return true;
             }
         });
+        lan = new Lan(this);
         web.addJavascriptInterface(new Puente(), "DinoAndroid");
         setContentView(web);
         ocultarBarras();
@@ -197,6 +219,11 @@ public class Juego extends Activity {
     @Override protected void onPause() {
         if (web != null) { web.evaluateJavascript("(function(){try{if(window.drRunning&&drRunning()&&window.drAtras)drAtras()}catch(e){}})()", null); web.onPause(); }
         super.onPause();
+    }
+
+    @Override protected void onDestroy() {
+        if (lan != null) lan.cerrar();
+        super.onDestroy();
     }
 
     void atras() {
@@ -326,6 +353,16 @@ public class Juego extends Activity {
     class Puente {
         @JavascriptInterface public void buscarActualizacion() { Juego.this.buscarActualizacion(); }
         @JavascriptInterface public String version() { return "app " + BuildConfig.VERSION_CODE + " · juego " + versionJuego() + " · pantalla " + hzPantalla() + " Hz · sostenido " + (sostenido ? "sí" : "no") + " · modo juego sí"; }
+        /* ---- juego en red local (misma Wi-Fi) ---- */
+        @JavascriptInterface public void lanCrear(String nombre, String info) { ui.post(() -> conRedLocal(() -> lan.crear(nombre, info))); }
+        @JavascriptInterface public void lanActualizar(String nombre, String info) { lan.actualizar(nombre, info); }
+        @JavascriptInterface public void lanBuscar() { ui.post(() -> conRedLocal(() -> lan.buscar())); }
+        @JavascriptInterface public void lanUnirse(String ip, String puerto) {
+            int p; try { p = Integer.parseInt(puerto); } catch (Exception e) { return; }
+            final int pp = p; ui.post(() -> conRedLocal(() -> lan.unirse(ip, pp)));
+        }
+        @JavascriptInterface public void lanEnviar(String texto) { lan.enviar(texto); }
+        @JavascriptInterface public void lanCerrar() { lan.cerrar(); }
         @JavascriptInterface public String guardarArchivo(String nombre, String texto, String mime) {
             String r = guardar(nombre, texto, mime == null ? "text/plain" : mime);
             ui.post(() -> Toast.makeText(Juego.this, r, Toast.LENGTH_LONG).show());
