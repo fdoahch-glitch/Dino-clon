@@ -1,0 +1,30 @@
+// Puntos guía (z hacia adelante, y arriba) en el modelo normalizado (alto 1, cabeza hacia +Z).
+// spine: desde la punta de la cola hasta la punta del hocico. pelvis/chest/headBase: índices en spine.
+// legs: z aproximado de cada par y alto de la cadera; tipo quad (4 patas) o biped (2 patas + brazos).
+export const CFG={
+ arackar:{type:'quad',duck:0.16,neckDuck:0.3,
+  spine:[[-0.68,0.57],[-0.6,0.47],[-0.5,0.41],[-0.38,0.38],[-0.24,0.37],[-0.08,0.35],[0.1,0.34],[0.28,0.34],[0.4,0.42],[0.44,0.54],[0.45,0.66],[0.47,0.78],[0.52,0.86],[0.69,0.84]],
+  pelvis:5,chest:7,headBase:12,
+  legs:{hind:{z:-0.12,hip:0.3},front:{z:0.3,hip:0.3}},
+  run:{T:0.62,A:0.55,K:0.9,bob:0.025,tailY:0.16,tailP:0.06,neck:0.05}},
+ chile:{type:'biped',duck:0.3,neckDuck:0.2,
+  spine:[[-1.1,0.46],[-0.9,0.54],[-0.7,0.59],[-0.5,0.63],[-0.28,0.65],[-0.05,0.63],[0.18,0.62],[0.4,0.6],[0.56,0.66],[0.7,0.77],[0.84,0.86],[0.96,0.9],[1.12,0.88]],
+  pelvis:5,chest:7,headBase:11,
+  legs:{hind:{z:-0.02,hip:0.56}},arms:{z:0.48,shoulder:0.47},
+  run:{T:0.5,A:0.75,K:1.25,bob:0.04,tailY:0.12,tailP:0.05,neck:0.06}},
+ gonk:{type:'quad',duck:0.25,neckDuck:0.18,
+  spine:[[-1.32,0.8],[-1.1,0.71],[-0.88,0.65],[-0.65,0.6],[-0.42,0.56],[-0.2,0.55],[0.02,0.55],[0.25,0.55],[0.46,0.52],[0.62,0.56],[0.78,0.62],[0.9,0.65],[1.24,0.63]],
+  pelvis:6,chest:8,headBase:11,
+  legs:{hind:{z:0.0,hip:0.42},front:{z:0.5,hip:0.4}},
+  run:{T:0.6,A:0.55,K:0.95,bob:0.03,tailY:0.14,tailP:0.05,neck:0.05}},
+ ata:{type:'quad',duck:0.2,neckDuck:0.26,
+  spine:[[-1.0,0.31],[-0.85,0.39],[-0.68,0.44],[-0.5,0.47],[-0.3,0.48],[-0.1,0.47],[0.1,0.47],[0.3,0.46],[0.46,0.46],[0.56,0.54],[0.65,0.65],[0.74,0.77],[0.86,0.88],[1.0,0.85]],
+  pelvis:5,chest:8,headBase:12,
+  legs:{hind:{z:0.0,hip:0.36},front:{z:0.44,hip:0.36}},
+  run:{T:0.7,A:0.5,K:0.85,bob:0.025,tailY:0.14,tailP:0.05,neck:0.04}},
+ stego:{type:'quad',duck:0.22,neckDuck:0.2,
+  spine:[[-1.4,0.66],[-1.18,0.6],[-0.95,0.56],[-0.72,0.52],[-0.48,0.5],[-0.24,0.5],[0.0,0.5],[0.24,0.5],[0.48,0.47],[0.7,0.5],[0.88,0.58],[1.35,0.6]],
+  pelvis:6,chest:8,headBase:10,
+  legs:{hind:{z:0.0,hip:0.36},front:{z:0.6,hip:0.34}},
+  run:{T:0.6,A:0.5,K:0.9,bob:0.03,tailY:0.12,tailP:0.04,neck:0.04}},
+};

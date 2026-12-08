@@ -11,7 +11,10 @@ alan=open('/tmp/dr/build/alan_inmodule.js').read()
 rep('const CHI_H={atacamatitan:1.75,','window.drGet=()=>({T,sc,pools,state,paused,speed,spI,clock,WIN});\nconst CHI_H={alan:2.98,atacamatitan:1.75,')
 rep('arr.push({nm,m,g,mf})','m.userData.drNm=nm;m.userData.drW=w;if(mf){mf.userData.drNm=nm;mf.userData.drW=w;mf.userData.drFar=1}arr.push({nm,m,g,mf})')
 # 2 atacama damping of tail/neck sway
-rep('R.mix.update(dt)}};','R.mix.update(dt);if(k==="atacamatitan"){if(!R.damp){R.damp=[];R.m.traverse(o=>{if(o.isBone&&/Neck|Head|Spine0|Waist|Facial/.test(o.name))R.damp.push([o,o.quaternion.clone()])})}for(const d of R.damp)d[0].quaternion.slerp(d[1],.7)}}};')
+# 2 (8-dic) dinos nuevos: Correr/Agacharse/Saltar mezclados (antes: amortiguación del Atacama viejo)
+import re as _re
+_i=s.index('step(a,duck){if(lc===null)lc=clock;');_j=s.index('R.mix.update(dt)}};',_i)+len('R.mix.update(dt)}};')
+s=s[:_i]+open('/tmp/dr/build/dinos_step.js',encoding='utf-8').read().strip()+s[_j:]
 # 3 atacama size
 rep('const f=[1,1.4,1.5,1.44,1,1,1][i]','const f=[1,1.0,1.5,1.44,1,1,1][i]')
 # 4 alan builder
@@ -79,6 +82,44 @@ rep('"Pieza de colección"]];\nvar PETMAP=','"Pieza de colección"]];\n'+open('/
 def glb(id,path):
     return '\n<script type="application/octet-stream" id="'+id+'">'+base64.b64encode(open(path,'rb').read()).decode()+'</script>'
 s+=glb('drChi_alan','/tmp/dr/glb/f_alan_principal.glb')
+# 13b (8-dic) los 5 dinosaurios chilenos nuevos (esqueleto y animaciones propias: fuente/dinos)
+for _k,_f in (('tripo','chile'),('stego','stego'),('meshy','arackar'),('atacamatitan','ata'),('gonkoken','gonk')):
+    _a=s.index('<script type="application/octet-stream" id="drChi_'+_k+'">');_b=s.index('</script>',_a)
+    s=s[:_a]+'<script type="application/octet-stream" id="drChi_'+_k+'">'+base64.b64encode(open('/tmp/dr/build/dinos/n_'+_f+'.glb','rb').read()).decode()+s[_b:]
+s=s.replace('*(k==="atacamatitan"?-1:1);/* su hueso "Head" quedó en la cola al riggear */',';')
+rep('flip:d==="atacamatitan"','flip:false')
+
+# 13c (8-dic) mientras se lee el GLB no se muestra otro dino (antes: figura vieja; Chilesaurus y Gonkoken fallaban porque glbDino quedó tapado por el de Alan)
+rep('const SP=[{n:"Alan"','const drPH=()=>({g:new T.Group,legs:[new T.Object3D,new T.Object3D],tail:new T.Group});const SP=[{n:"Alan"')
+for _o in ('chiDino("atacamatitan",()=>buildDino())','chiDino("meshy",()=>sauro({skin:13214026,belly:15785896,stripe:6965788,s:.56,nk:1.3,w:.86}))','chiDino("stego",()=>steg2({skin:7031610,belly:12098170,plate:3811874,blade:14075034,s:.9}))','chiDino("tripo",()=>chiGLB())','chiDino("gonkoken",()=>gonGLB())'):
+    rep(_o,_o.split(',')[0]+',drPH)')
+
+# 13d (8-dic) imágenes con los dinos nuevos: Mi Perfil (Mis Dinosaurios), Bitácora, carrusel de fichas y respaldo 2,5D
+import re as _re2,json as _js2
+def _wb(f):return 'data:image/webp;base64,'+base64.b64encode(open('/tmp/dr/build/dinos/arte/'+f,'rb').read()).decode()
+from PIL import Image as _Im
+_i=s.index('id="drArtScreensJS"');_j=s.index('</script>',_i);_blk=s[_i:_j]
+for _k,_f in (('p','perfil.webp'),('b','bitacora.webp')):
+    _blk,_n=_re2.subn(r'([{,])'+_k+r':"data:image/webp;base64,[^"]+"',lambda m:m.group(1)+_k+':"'+_wb(_f)+'"',_blk);assert _n==1,_k
+s=s[:_i]+_blk+s[_j:]
+_i=s.index('window.DR_TH7=[');_j=s.index('];',_i)
+s=s[:_i]+'window.DR_TH7='+_js2.dumps([_wb('th7_%d.webp'%k) for k in range(5)])[:-1]+s[_j:]
+_i=s.index('id="drFichasJS"');_j=s.index('</script>',_i);_blk=s[_i:_j]
+_D={'chilesaurus':'chile','stegouros':'stego','arackar':'arackar','atacamatitan':'ata','gonkoken':'gonk'}
+_a=_blk.index('"dino": {');_b=_blk.index('}',_a)
+_blk=_blk[:_a]+'"dino": '+_js2.dumps({k:_wb('dino_%s.webp'%v) for k,v in _D.items()})[:-1]+_blk[_b:]
+_a=_blk.index('"size": {');_b=_blk.index('}',_a)
+_blk=_blk[:_a]+'"size": '+_js2.dumps({k:list(_Im.open('/tmp/dr/build/dinos/arte/dino_%s.webp'%v).size) for k,v in _D.items()})[:-1]+_blk[_b:]
+_a=_blk.index('"thumb": [');_b=_blk.index(']',_a)
+_blk=_blk[:_a]+'"thumb": '+_js2.dumps([_wb('thumb_%d.webp'%k) for k in range(5)])[:-1]+_blk[_b:]
+for _d in ('4:{img:"chilesaurus"','3:{img:"stegouros"','2:{img:"arackar"','1:{img:"atacamatitan"','5:{img:"gonkoken"'):
+    _a=_blk.index(_d);_b=_blk.index('}',_a);_e=_blk[_a:_b]
+    _e=_re2.sub(r'ax:[^,]+,ay:[^,]+,head:\[[^\]]*\],tail:\[[^\]]*\],ha:[^,]+,ta:[^,}]+','ax:.5,ay:.985,head:[0,0,0,1],tail:[1,0,1,1],ha:0,ta:0',_e)
+    _blk=_blk[:_a]+_e+_blk[_b:]
+s=s[:_i]+_blk+s[_j:]
+rep('arackar:{face:-1,w:1.0},atacamatitan:{face:-1,w:1.0}','arackar:{face:-1,w:.6,dy:4},atacamatitan:{face:-1,w:.86}')
+# agacharse: ahora lo hace la animación (antes se aplastaba el modelo)
+rep('({1:.34,2:.36,3:.22,4:.3,5:.15,6:.36}[spI]||0)','({1:.05,2:.04,3:.04,4:.05,5:.04,6:.36}[spI]||0)')
 s+=glb('drChi_ptero','/tmp/dr/glb/f_ptero.glb')
 # 17 mejoras del informe: ranking por dificultad, jefe por mundo, errores de escritura
 rep('SV.rank.push({s,w:WIN,d:SP[spI].n});SV.rank.sort((a,b)=>b.s-a.s);SV.rank=SV.rank.slice(0,10);','SV.rank.push({s,w:WIN,d:SP[spI].n,df:window.drDifNow(),t:Date.now()});SV.rank=window.drRankTrim(SV.rank);')
