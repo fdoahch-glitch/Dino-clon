@@ -233,7 +233,17 @@ rep('const fill=new T.DirectionalLight(16773592,.22);','const fill=new T.Directi
 rep(';window.DinoRunCompetition={',';window.drNetX={DRN,msg:(m)=>drNetMessage(m,"lan"),lanChannel:dc=>lanChannel(dc),backHome:()=>backHome(),result,drRed,drComp,'
  'launch:(w,seed)=>{const p=drDifficultyLaunch;drDifficultyLaunch=true;try{launchRace(w,seed)}finally{drDifficultyLaunch=p}},'
  'dinos:()=>SP.map((x,i)=>({i,n:x.n,ok:!!(x&&x.b)&&!(SV.eggs<DU[i])})),worlds:()=>WD.map((w,i)=>({i,n:w.n,ok:i<(SV.story||1)})),'
- 'spI:()=>spI,setSp:i=>{if(i!==spI)setSp(i,true)},setDiff:l=>drSetDifficultyParameters(l),diff:()=>drDifficulty,toast:(t,d)=>toast(t,d),die:()=>die()};window.DinoRunCompetition={')
+ 'spI:()=>spI,setSp:i=>{if(i!==spI)setSp(i,true)},setDiff:l=>drSetDifficultyParameters(l),diff:()=>drDifficulty,toast:(t,d)=>toast(t,d),dialog:(t,b,i)=>drDialog(t,b,i),die:()=>die()};window.DinoRunCompetition={')
+# 43 (7-dic noche) se quitan las pantallas de código QR (venían de una app antigua): sus imágenes salen del juego y
+#    Crear sala / Unirse a sala abren solo las pantallas LAN de lan.js
+def _sin_img(marca):
+    global s
+    i=s.index(marca)+len(marca);assert s.count(marca)==1,marca
+    assert s.startswith('data:image/webp;base64,',i),marca
+    e=s.index('"',i);s=s[:i]+s[e:]
+_sin_img('drHostEl.querySelector("#drHostArt").src="')
+_sin_img('gMk("drGuestScan","')
+_sin_img('gMk("drGuestCode","')
 def _edjs():
     e=open('/tmp/dr/build/editor.js').read()
     if EDITOR: return 'window.DR_EDITOR=1;\n'+e

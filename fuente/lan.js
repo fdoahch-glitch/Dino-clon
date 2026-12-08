@@ -5,7 +5,14 @@
    El anfitrión elige mundo y dificultad; cada jugador elige su dinosaurio entre los que tiene desbloqueados.
    Fuera de la app (navegador) no se activa y queda el sistema antiguo. */
 (function(){
-const A=window.DinoAndroid;if(!A||typeof A.lanCrear!=="function")return;
+const A=window.DinoAndroid;
+/* las pantallas antiguas de código QR ya no existen */
+{const q=document.createElement("style");q.textContent="#drHost,#drGuestScan,#drGuestCode{display:none!important}";document.head.appendChild(q)}
+if(!A||typeof A.lanCrear!=="function"){
+ window.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("#drRed [data-r]");if(!b)return;const r=b.dataset.r;if(r!=="crear"&&r!=="unir")return;e.preventDefault();e.stopImmediatePropagation();
+  const m=A?"Para jugar en red local instala la app nueva de Dino Run (versión 109 o más). El botón ⟳ Actualización no basta esta vez.":"Jugar en red local funciona en la app de Dino Run para Android.";
+  const x=window.drNetX;try{if(x&&x.dialog)x.dialog(r==="crear"?"Crear sala":"Unirse a sala",m,"📶");else if(x)x.toast(m,4)}catch(_){}},true);
+ return}
 const X=()=>window.drNetX;
 const DIFS=[["easy","Fácil"],["medium","Normal"],["hard","Difícil"],["extreme","Extrema"]];
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
