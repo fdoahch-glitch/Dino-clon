@@ -49,7 +49,7 @@ import java.util.zip.ZipInputStream;
 public class Juego extends Activity {
 
     static final String HOST = "appassets.androidplatform.net";
-    static final String REPO = "https://github.com/fdoahch-glitch/Dino-run/releases";
+    static final String REPO = "https://github.com/fdoahch-glitch/Dino-clon/releases";
 
     WebView web;
     WebViewAssetLoader cargador;
@@ -246,54 +246,133 @@ public class Juego extends Activity {
         if (actualizando) return;
         actualizando = true;
         new Thread(() -> {
-            File tmp = new File(getFilesDir(), "sitio_nuevo"), zip = new File(getCacheDir(), "sitio.zip");
+            File tmp = new File(getFilesDir(), "sitio_nuevo");
+            File zip = new File(getCacheDir(), "sitio.zip");
+            File destino = carpetaSitio();
+            File respaldo = new File(getFilesDir(), "sitio_viejo");
+            boolean respaldoMovido = false;
+            boolean nuevaInstalada = false;
             try {
-                JSONObject v = new JSONObject(new String(bajar(REPO + "/latest/download/version.json"), StandardCharsets.UTF_8));
+                JSONObject v = new JSONObject(new String(
+                        bajar(REPO + "/latest/download/version.json"), StandardCharsets.UTF_8));
                 int nueva = v.optInt("build", 0);
-                if (nueva <= versionJuego()) { avisarJuego("al-dia", ",version:" + versionJuego()); return; }
-                HttpURLConnection c = abrir(REPO + "/download/build-" + nueva + "/sitio.zip");
-                long total = c.getContentLength(), leido = 0; int ultimo = -1;
-                try (InputStream in = new BufferedInputStream(c.getInputStream()); OutputStream out = new FileOutputStream(zip)) {
-                    byte[] buf = new byte[1 << 16]; int n;
-                    while ((n = in.read(buf)) > 0) {
-                        out.write(buf, 0, n); leido += n;
-                        int pct = total > 0 ? (int) (leido * 100 / total) : 0;
-                        if (pct != ultimo) { ultimo = pct; avisarJuego("descargando", ",pct:" + pct); }
-                    }
+                if (nueva <= 0) throw new Exception("versión publicada inválida");
+                int actual = versionJuego();
+                if (nueva <= actual) {
+                    avisarJuego("al-dia", ",version:" + actual);
+                    return;
                 }
-                if (total > 0 && leido != total) throw new Exception("descarga incompleta");
+
+                HttpURLConnection c = abrir(REPO + "/download/build-" + nueva + "/sitio.zip");
+                long total = c.getContentLengthLong(), leido = 0;
+                int ultimo = -1;
+                try {
+                    try (InputStream in = new BufferedInputStream(c.getInputStream());
+                         OutputStream out = new FileOutputStream(zip)) {
+                        byte[] buf = new byte[1 << 16];
+                        int n;
+                        while ((n = in.read(buf)) != -1) {
+                            if (n == 0) continue;
+                            out.write(buf, 0, n);
+                            leido += n;
+                            int pct = total > 0 ? (int) Math.min(100, leido * 100 / total) : -1;
+                            if (pct >= 0 && pct != ultimo) {
+                                ultimo = pct;
+                                avisarJuego("descargando", ",pct:" + pct);
+                            }
+                        }
+                    }
+                } finally {
+                    c.disconnect();
+                }
+                if (leido <= 0 || (total > 0 && leido != total))
+                    throw new Exception("descarga incompleta");
+
                 avisarJuego("instalando", "");
-                borrar(tmp); tmp.mkdirs();
+                borrar(tmp);
+                if (!tmp.mkdirs() && !tmp.isDirectory())
+                    throw new Exception("no se pudo preparar la instalación");
+
                 String base = tmp.getCanonicalPath() + File.separator;
-                try (ZipInputStream z = new ZipInputStream(new BufferedInputStream(new java.io.FileInputStream(zip)))) {
-                    ZipEntry e; byte[] buf = new byte[1 << 16];
+                boolean indiceEncontrado = false;
+                try (ZipInputStream z = new ZipInputStream(
+                        new BufferedInputStream(new java.io.FileInputStream(zip)))) {
+                    ZipEntry e;
+                    byte[] buf = new byte[1 << 16];
                     while ((e = z.getNextEntry()) != null) {
                         File f = new File(tmp, e.getName());
-                        if (!f.getCanonicalPath().startsWith(base)) throw new Exception("zip inválido");
-                        if (e.isDirectory()) { f.mkdirs(); continue; }
-                        f.getParentFile().mkdirs();
-                        try (OutputStream out = new FileOutputStream(f)) { int n; while ((n = z.read(buf)) > 0) out.write(buf, 0, n); }
+                        String ruta = f.getCanonicalPath();
+                        if (!ruta.startsWith(base)) throw new Exception("paquete ZIP inválido");
+                        if (e.isDirectory()) {
+                            if (!f.isDirectory() && !f.mkdirs())
+                                throw new Exception("no se pudo crear una carpeta del paquete");
+                            continue;
+                        }
+                        File padre = f.getParentFile();
+                        if (padre != null && !padre.isDirectory() && !padre.mkdirs())
+                            throw new Exception("no se pudo preparar el paquete");
+                        try (OutputStream out = new FileOutputStream(f)) {
+                            int n;
+                            while ((n = z.read(buf)) != -1) {
+                                if (n > 0) out.write(buf, 0, n);
+                            }
+                        }
+                        if ("index.html".equals(e.getName())) indiceEncontrado = true;
                     }
                 }
-                if (!new File(tmp, "index.html").exists()) throw new Exception("paquete sin juego");
+                if (!indiceEncontrado || !new File(tmp, "index.html").isFile())
+                    throw new Exception("paquete sin index.html");
+
                 try (OutputStream out = new FileOutputStream(new File(tmp, "version.json"))) {
                     out.write(("{\"build\":" + nueva + "}").getBytes(StandardCharsets.UTF_8));
                 }
-                File viejo = new File(getFilesDir(), "sitio_viejo");
-                borrar(viejo);
-                carpetaSitio().renameTo(viejo);
-                if (!tmp.renameTo(carpetaSitio())) throw new Exception("no se pudo instalar");
-                borrar(viejo);
+
+                // Reemplazo protegido: nunca se elimina la versión actual antes de confirmar
+                // que se pudo respaldar. Si falla la instalación, se restaura el respaldo.
+                borrar(respaldo);
+                if (destino.exists()) {
+                    if (!destino.renameTo(respaldo))
+                        throw new Exception("no se pudo proteger la versión instalada");
+                    respaldoMovido = true;
+                }
+                if (!tmp.renameTo(destino)) {
+                    if (respaldoMovido && !respaldo.renameTo(destino))
+                        throw new Exception("falló la instalación y no se pudo restaurar la versión anterior");
+                    respaldoMovido = false;
+                    throw new Exception("no se pudo instalar la actualización");
+                }
+                nuevaInstalada = true;
+
+                if (!new File(destino, "index.html").isFile() || versionDescargada() != nueva) {
+                    borrar(destino);
+                    nuevaInstalada = false;
+                    if (respaldoMovido && !respaldo.renameTo(destino))
+                        throw new Exception("la actualización no pasó la verificación y falló la restauración");
+                    respaldoMovido = false;
+                    throw new Exception("la actualización instalada no pasó la verificación");
+                }
+
+                if (respaldoMovido) borrar(respaldo);
                 avisarJuego("listo", ",version:" + nueva);
-                ui.postDelayed(() -> { web.clearCache(true); web.loadUrl(urlInicio()); }, 1200);
+                ui.postDelayed(() -> {
+                    if (web != null) {
+                        web.clearCache(true);
+                        web.loadUrl(urlInicio());
+                    }
+                }, 1200);
             } catch (Exception e) {
-                String m = String.valueOf(e.getMessage()).replace("'", " ").replace("\\", " ");
+                // Última protección: si la versión nueva no quedó válida, recuperar la anterior.
+                if (!nuevaInstalada && respaldoMovido && !destino.exists()) {
+                    if (respaldo.renameTo(destino)) respaldoMovido = false;
+                }
+                String m = String.valueOf(e.getMessage()).replace("'", " ").replace("\\", " ")
+                        .replace("\n", " ").replace("\r", " ");
                 avisarJuego("error", ",msg:'" + m + "'");
             } finally {
                 zip.delete();
                 actualizando = false;
             }
-        }).start();
+        }, "dino-actualizador").start();
     }
 
     static HttpURLConnection abrir(String url) throws Exception {
