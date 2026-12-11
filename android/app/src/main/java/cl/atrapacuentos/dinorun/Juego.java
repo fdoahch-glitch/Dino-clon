@@ -324,7 +324,7 @@ public class Juego extends Activity {
                                 if (n > 0) out.write(buf, 0, n);
                             }
                         }
-                        String nombre = e.getName().replace('\\\\', '/');
+                        String nombre = e.getName();
                         while (nombre.startsWith("./")) nombre = nombre.substring(2);
                         if ("index.html".equals(nombre)) indiceEncontrado = true;
                     }
