@@ -296,7 +296,8 @@ public class Juego extends Activity {
                 if (!tmp.mkdirs() && !tmp.isDirectory())
                     throw new Exception("no se pudo preparar la instalación");
 
-                String base = tmp.getCanonicalPath() + File.separator;
+                String raiz = tmp.getCanonicalPath();
+                String base = raiz + File.separator;
                 boolean indiceEncontrado = false;
                 try (ZipInputStream z = new ZipInputStream(
                         new BufferedInputStream(new java.io.FileInputStream(zip)))) {
@@ -305,7 +306,10 @@ public class Juego extends Activity {
                     while ((e = z.getNextEntry()) != null) {
                         File f = new File(tmp, e.getName());
                         String ruta = f.getCanonicalPath();
-                        if (!ruta.startsWith(base)) throw new Exception("paquete ZIP inválido");
+                        // zip -r empaqueta las rutas como ./archivo e incluye la entrada ./.
+                        // Se permite únicamente esa entrada raíz; el resto debe quedar dentro de tmp.
+                        if (!(e.isDirectory() && ruta.equals(raiz)) && !ruta.startsWith(base))
+                            throw new Exception("paquete ZIP inválido");
                         if (e.isDirectory()) {
                             if (!f.isDirectory() && !f.mkdirs())
                                 throw new Exception("no se pudo crear una carpeta del paquete");
@@ -320,7 +324,9 @@ public class Juego extends Activity {
                                 if (n > 0) out.write(buf, 0, n);
                             }
                         }
-                        if ("index.html".equals(e.getName())) indiceEncontrado = true;
+                        String nombre = e.getName().replace('\\\\', '/');
+                        while (nombre.startsWith("./")) nombre = nombre.substring(2);
+                        if ("index.html".equals(nombre)) indiceEncontrado = true;
                     }
                 }
                 if (!indiceEncontrado || !new File(tmp, "index.html").isFile())
