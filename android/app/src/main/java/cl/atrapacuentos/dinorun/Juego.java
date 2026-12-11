@@ -253,6 +253,9 @@ public class Juego extends Activity {
             boolean respaldoMovido = false;
             boolean nuevaInstalada = false;
             try {
+                // Recupera una instalación anterior interrumpida antes de limpiar temporales.
+                if (!destino.exists() && respaldo.exists() && !respaldo.renameTo(destino))
+                    throw new Exception("no se pudo recuperar la versión anterior");
                 JSONObject v = new JSONObject(new String(
                         bajar(REPO + "/latest/download/version.json"), StandardCharsets.UTF_8));
                 int nueva = v.optInt("build", 0);
@@ -264,7 +267,7 @@ public class Juego extends Activity {
                 }
 
                 HttpURLConnection c = abrir(REPO + "/download/build-" + nueva + "/sitio.zip");
-                long total = c.getContentLengthLong(), leido = 0;
+                long total = c.getContentLength(), leido = 0;
                 int ultimo = -1;
                 try {
                     try (InputStream in = new BufferedInputStream(c.getInputStream());
@@ -330,6 +333,7 @@ public class Juego extends Activity {
                 // Reemplazo protegido: nunca se elimina la versión actual antes de confirmar
                 // que se pudo respaldar. Si falla la instalación, se restaura el respaldo.
                 borrar(respaldo);
+                if (respaldo.exists()) throw new Exception("no se pudo limpiar el respaldo anterior");
                 if (destino.exists()) {
                     if (!destino.renameTo(respaldo))
                         throw new Exception("no se pudo proteger la versión instalada");
@@ -383,8 +387,14 @@ public class Juego extends Activity {
             c.setReadTimeout(30000);
             c.setRequestProperty("User-Agent", "DinoRun-App");
             int code = c.getResponseCode();
-            if (code >= 300 && code < 400) { url = new URL(new URL(url), c.getHeaderField("Location")).toString(); c.disconnect(); continue; }
-            if (code != 200) throw new Exception("GitHub respondió " + code);
+            if (code >= 300 && code < 400) {
+                String destino = c.getHeaderField("Location");
+                c.disconnect();
+                if (destino == null || destino.isEmpty()) throw new Exception("redirección de GitHub inválida");
+                url = new URL(new URL(url), destino).toString();
+                continue;
+            }
+            if (code != 200) { c.disconnect(); throw new Exception("GitHub respondió " + code); }
             return c;
         }
         throw new Exception("demasiadas redirecciones");
@@ -396,6 +406,8 @@ public class Juego extends Activity {
             byte[] buf = new byte[8192]; int n;
             while ((n = in.read(buf)) > 0) o.write(buf, 0, n);
             return o.toByteArray();
+        } finally {
+            c.disconnect();
         }
     }
 
